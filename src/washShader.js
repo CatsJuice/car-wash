@@ -45,7 +45,29 @@ vec3 wNg = normalize(cross(dFdx(wP), dFdy(wP)));
 float wSteep = sqrt(max(0., 1.-wNg.y*wNg.y));
 float wDetail = 1. - smoothstep(0.0025, 0.008, length(fwidth(wP)));
 float wN1=wfbm(wP*vec3(9.,3.5,9.)), wN2=wnoise(wP*48.);
-float wDirt = smoothstep(0.08,0.85, wDirtV*(0.7+0.6*wN1)) * (0.8+0.2*wN2);
+// ---- dirt. On paint and glass the one channel carries two layers: up to ~0.6 a dry film of road dust,
+// above that caked mud thrown up by the wheels. Rims and tyres just get grime.
+float wDust=0., wMud=0., wMudH=0., wMudTone=0.;
+#if WASH_KIND < 2
+  wDust = smoothstep(0.3, 0.95, min(wDirtV,0.6)/0.6 * (0.85+0.3*wN1));   // what a pre-wash leaves (~0.24) is barely a haze
+  float wMudV = clamp((wDirtV-0.56)/0.4, 0., 1.);
+  if(wMudV>0.01){
+    wMudTone = wfbm(wP*vec3(21.,15.,21.)+3.1);                      // blotches
+    // spatters at the fringe: two sizes, each drop its own radius, thinning out as the mud does
+    vec4 ms = wworley(wP*61.); float r1 = 0.1+0.34*fract(ms.w*7.31);
+    vec4 mb = wworley(wP*19.+4.7); float r2 = 0.14+0.3*fract(mb.w*5.17);
+    float spk = (1.-smoothstep(r1*0.6, r1, length(ms.xyz))) * step(ms.w, wMudV*0.75)
+              + (1.-smoothstep(r2*0.6, r2, length(mb.xyz))) * step(mb.w, wMudV*0.55);
+    spk = min(spk, 1.);
+    float cov = wMudV*(0.45+1.1*wMudTone) + spk*(0.3+0.5*wMudV);
+    wMud = smoothstep(0.36, 0.5, cov);
+    wMudH = wMud*(0.5 + 0.9*wMudTone + 0.35*wN2 + 0.5*spk);
+  }
+  float wDirt = max(wDust, wMud);
+#else
+  float wDirt = smoothstep(0.08,0.85, wDirtV*(0.7+0.6*wN1)) * (0.8+0.2*wN2);
+  wDust = wDirt;
+#endif
 
 // ---- foam: a dense, creamy blanket (think shaving cream) - smooth pillowy surface, rounded sagging
 // edges, and a grain of micro bubbles that only shows up close
@@ -107,7 +129,19 @@ const COLOR = /* glsl */ `
   #elif WASH_KIND == 3
     dirtCol = mix(vec3(0.25,0.19,0.12), vec3(0.34,0.27,0.18), wN2);
   #endif
-  diffuseColor.rgb = mix(diffuseColor.rgb, dirtCol, wDirt*0.93);
+  #if WASH_KIND < 2
+    // dust: a pale, chalky veil - the paint colour still reads through it, the gloss does not
+    vec3 dustCol = mix(vec3(0.34,0.315,0.275), vec3(0.45,0.415,0.36), wN2*0.6+wN1*0.4);
+    // where it lies thick (low on the car) it turns into brown road film and hides the paint
+    float wFilm = smoothstep(0.45, 0.95, wDust);
+    dustCol = mix(dustCol, vec3(0.29,0.24,0.185)*(0.8+0.4*wN1), wFilm);
+    diffuseColor.rgb = mix(diffuseColor.rgb, dustCol, wDust*(0.5+0.38*wFilm));
+    // mud: opaque, darker where it is thick and still damp, paler at the dried edges
+    vec3 mudCol = mix(vec3(0.33,0.265,0.19), vec3(0.15,0.112,0.078), smoothstep(0.3,0.75,wMudTone));
+    diffuseColor.rgb = mix(diffuseColor.rgb, mudCol*(0.85+0.3*wN2), wMud*0.97);
+  #else
+    diffuseColor.rgb = mix(diffuseColor.rgb, dirtCol, wDirt*0.93);
+  #endif
   #if WASH_KIND == 3
     diffuseColor.rgb *= 1. - 0.45*wWetDark;
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*0.3, wShine);
@@ -131,13 +165,18 @@ const COLOR = /* glsl */ `
   diffuseColor.rgb = mix(diffuseColor.rgb, foamCol, wFoam*(0.9+0.1*smoothstep(0.2,0.5,wFoamV)));
   totalEmissiveRadiance += foamCol*0.05*wFoam;   // stays bright in the shade, like real lather
   #if WASH_KIND == 1
-    diffuseColor.a = max(diffuseColor.a, max(wDirt*0.8, max(wFoam, max(wDrop*0.4, max(wRed, wRust*0.6)))));
+    diffuseColor.a = max(diffuseColor.a, max(max(wDust*0.5, wMud), max(wFoam, max(wDrop*0.4, max(wRed, wRust*0.6)))));
   #endif
 }
 `;
 
 const ROUGH = /* glsl */ `
-roughnessFactor = mix(roughnessFactor, 0.93, wDirt);
+#if WASH_KIND < 2
+  // even a thin film of dust kills the mirror finish
+  roughnessFactor = mix(roughnessFactor, 0.95, max(smoothstep(0.,0.28,wDust), wMud));
+#else
+  roughnessFactor = mix(roughnessFactor, 0.93, wDirt);
+#endif
 #if WASH_KIND == 3
   roughnessFactor = mix(roughnessFactor, 0.32, max(wWetDark*0.75, wShine*0.9));
 #else
@@ -148,21 +187,21 @@ roughnessFactor = mix(roughnessFactor, 0.86, wFoam);
 `;
 
 const METAL = /* glsl */ `
-metalnessFactor *= (1.-max(wDirt, max(wFoam, max(wRed, wRust*0.7))));
+metalnessFactor *= (1.-max(max(smoothstep(0.,0.35,wDust), wMud), max(wFoam, max(wRed, wRust*0.7))));
 `;
 
 const NORMAL = /* glsl */ `
 {
   vec3 wbv = (viewMatrix*vec4(wBump,0.)).xyz;
   normal = normalize(normal + wbv - dot(wbv,normal)*normal);
-  float wh = wFoamH*0.016 + wDirt*wN2*0.0012 + wIron*wRun*0.0025;
+  float wh = wFoamH*0.016 + wDust*wN2*0.0006 + wMudH*0.0035 + wIron*wRun*0.0025;
   if(wh>0.00001) normal = wPerturb(-vViewPosition, normal, wh);
 }
 `;
 
 const CLEARCOAT = /* glsl */ `
 #ifdef USE_CLEARCOAT
-  material.clearcoat *= (1.-max(wDirt, wFoam));
+  material.clearcoat *= (1.-max(max(smoothstep(0.,0.22,wDust), wMud), wFoam));
 #endif
 `;
 

@@ -156,8 +156,27 @@ export class WashState {
       const i = this.idx(x, y, z), k = this.kind[i];
       const wx = this.min.x + (x + 0.5) * this.vx, wy = this.min.y + (y + 0.5) * this.vy, wz = this.min.z + (z + 0.5) * this.vz;
       const hN = wy / this.size.y;
-      let d = 0.46 + 0.4 * (1 - hN) * (1 - hN) + 0.3 * (vnoise(wx * 1.6, wy * 1.6, wz * 1.6) - 0.5) + 0.12 * (vnoise(wx * 7, wy * 7, wz * 7) - 0.5);
-      for (const w of this.wheels) { const dz = wz - w.center.z, dy = wy - w.center.y; const r = Math.hypot(dz, dy); if (r < w.radius * 1.9 && Math.abs(wx - w.center.x) < 0.5) d += 0.22 * (1 - r / (w.radius * 1.9)); }
+      // Paint and glass: 0..0.6 is a film of road dust, light up top and heavy along the sills; above that is
+      // mud (see washShader). Only broad shapes are stored here - the shader adds the fine speckle.
+      let d = 0.3 + 0.32 * Math.pow(1 - hN, 1.5) + 0.12 * (vnoise(wx * 1.6, wy * 1.6, wz * 1.6) - 0.5);
+      d = Math.min(0.58, Math.max(0.26, d));
+      let m = 0;
+      for (const w of this.wheels) {
+        if (Math.abs(wx - w.center.x) > 0.5) continue;
+        const R = w.radius, dz = wz - w.center.z, r = Math.hypot(dz, wy - w.center.y);
+        // caked round the arch lip
+        if (r > R * 0.9 && r < R * 1.6) m = Math.max(m, 0.85 * (1 - (r - R * 0.9) / (R * 0.7)));
+        // the fan the tyre throws backwards along the side: tall right behind the wheel, sinking with distance
+        const t = (dz + R * 0.2) / 2.1;
+        if (t > 0 && t < 1) {
+          const top = Math.min(w.center.y + R * 1.45, this.size.y * 0.6) * (1 - 0.55 * t);
+          if (wy < top) m = Math.max(m, 1.15 * Math.pow(1 - t, 0.5) * Math.min(1, (top - wy) / (top * 0.6)));
+        }
+      }
+      if (wy < 0.42) m = Math.max(m, 0.75 * (1 - wy / 0.42));                                      // sills
+      if (wz > this.min.z + this.size.z - 0.42 && wy < 0.85) m = Math.max(m, 0.7 * (1 - wy / 0.85));   // road spray up the tail
+      m *= 0.55 + 0.9 * vnoise(wx * 4.5, wy * 4.5, wz * 4.5);
+      if (m > 0.06) d = Math.max(d, 0.56 + 0.44 * Math.min(1, m));
       if (k === KIND.RIM) d = 0.88 + 0.12 * vnoise(wx * 14, wy * 14, wz * 14);
       if (k === KIND.TIRE) d = 0.8 + 0.2 * vnoise(wx * 10, wy * 10, wz * 10);
       D[i * 4] = d * 255; D[i * 4 + 1] = 0; D[i * 4 + 2] = 0; D[i * 4 + 3] = 0;
