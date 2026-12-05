@@ -1,5 +1,8 @@
-// Converts a LayaAir 3 prefab pack (.lh + .lm + .lmat) into a single GLB + materials.json
+// Converts a LayaAir 3 prefab pack (.lh + .lm + .lmat) into a self-contained GLB: geometry, glTF PBR materials
+// translated from the Laya shader parameters, and every texture embedded. Also writes materials.json with the
+// raw Laya parameters (used by the hand-tuned local-pack path in src/car.js).
 // usage: node tools/convert-laya.mjs <packDir> <prefix> <outDir> <prefab...>
+//   env ENABLE=a,b  force inactive nodes on;  DISABLE=a,b  drop nodes
 import fs from 'fs';
 import path from 'path';
 
@@ -102,12 +105,77 @@ function addAcc(typed, type, comp, extra = {}) {
   gltf.accessors.push({ bufferView: addView(typed, type === 'SCALAR' ? 34963 : 34962), componentType: comp, count: typed.length / n, type, ...extra });
   return gltf.accessors.length - 1;
 }
+// ---------- textures (embedded) ----------
+const imgDir = path.join(packDir, prefix + 'img');
+const texIndex = new Map();
+function texture(file) {
+  if (!file || file === 'WhiteTexture.png' || /\.(hdr|ktx|ktx2)$/i.test(file)) return undefined;
+  if (texIndex.has(file)) return texIndex.get(file);
+  let idx;
+  let f = path.join(imgDir, file);
+  if (!fs.existsSync(f)) {   // Laya sometimes stores variants as name@0.ext
+    const ext = path.extname(file), base = path.basename(file, ext);
+    const alt = fs.existsSync(imgDir) && fs.readdirSync(imgDir).find((n) => n.startsWith(base + '@') && n.endsWith(ext));
+    if (alt) f = path.join(imgDir, alt);
+  }
+  const mimeType = /\.png$/i.test(file) ? 'image/png' : /\.jpe?g$/i.test(file) ? 'image/jpeg' : null;
+  if (mimeType && fs.existsSync(f)) {
+    const data = fs.readFileSync(f);
+    gltf.images ||= []; gltf.textures ||= []; gltf.samplers ||= [{ magFilter: 9729, minFilter: 9987, wrapS: 10497, wrapT: 10497 }];
+    gltf.images.push({ name: file, mimeType, bufferView: addView(new Uint8Array(data.buffer, data.byteOffset, data.byteLength)) });
+    gltf.textures.push({ source: gltf.images.length - 1, sampler: 0 });
+    idx = gltf.textures.length - 1;
+  } else console.warn('missing texture', file);
+  texIndex.set(file, idx);
+  return idx;
+}
+
+// ---------- materials: Laya shader parameters -> glTF PBR ----------
+const lin = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+function pbrFrom(name, p, tex) {
+  const m = { name, pbrMetallicRoughness: {} };
+  const pbr = m.pbrMetallicRoughness;
+  const tiling = (info, t) => {
+    if (t && (t[0] !== 1 || t[1] !== 1 || t[2] || t[3])) { info.extensions = { KHR_texture_transform: { scale: [t[0], t[1]], offset: [t[2] || 0, t[3] || 0] } }; used.add('KHR_texture_transform'); }
+    return info;
+  };
+  const color = (c, a = 1) => [lin(c[0]), lin(c[1]), lin(c[2]), a];
+  if (p.type === 'carpaintURP') {
+    // car paint: pigment colour under a clear coat; Laya's smoothness runs 0..~13
+    const s = p.Smoothness ?? 6;
+    pbr.baseColorFactor = color(p.Pigment_Color || [0.5, 0.5, 0.5]);
+    pbr.metallicFactor = name.startsWith('car_paint') ? 0.28 : 0.15;
+    pbr.roughnessFactor = clamp(0.75 - s * 0.045, 0.12, 0.7);
+    m.extensions = { KHR_materials_clearcoat: { clearcoatFactor: 1, clearcoatRoughnessFactor: 0.04 } }; used.add('KHR_materials_clearcoat');
+    const ao = texture(tex.Occlusion_Map);
+    if (ao !== undefined) m.occlusionTexture = { index: ao, texCoord: p.AO_UV0_UV1 === false ? 0 : 1, strength: 0.85 };
+  } else if (p.type === 'InsPBR') {
+    pbr.baseColorFactor = color(p.u_AlbedoColor || [1, 1, 1]);
+    pbr.metallicFactor = 0; pbr.roughnessFactor = 0.85;
+    const t = texture(tex.u_AlbedoTexture); if (t !== undefined) pbr.baseColorTexture = tiling({ index: t }, p.u_TilingOffset);
+  } else {
+    const c = p.u_AlbedoColor || [0.6, 0.6, 0.6, 1];
+    pbr.baseColorFactor = color(c, c[3] ?? 1);
+    pbr.metallicFactor = clamp(p.u_Metallic ?? 0, 0, 1);
+    pbr.roughnessFactor = clamp(1 - (p.u_Smoothness ?? 0.5), 0.06, 1);
+    const t = texture(tex.u_AlbedoTexture); if (t !== undefined) pbr.baseColorTexture = tiling({ index: t }, p.u_TilingOffset);
+    const n = texture(tex.u_NormalTexture); if (n !== undefined) m.normalTexture = tiling({ index: n, scale: p.u_NormalScale ?? 1 }, p.u_TilingOffset);
+    const o = texture(tex.u_OcclusionTexture); if (o !== undefined) m.occlusionTexture = { index: o, strength: p.u_OcclusionStrength ?? 1 };
+    if (p.u_ClearCoatFactor) { m.extensions = { KHR_materials_clearcoat: { clearcoatFactor: p.u_ClearCoatFactor, clearcoatRoughnessFactor: p.u_ClearCoatRoughness ?? 0 } }; used.add('KHR_materials_clearcoat'); }
+    // see-through: Laya's transparent render mode / queue
+    if (p.materialRenderMode === 5 || p.renderQueue >= 3000 || (c[3] ?? 1) < 0.999) m.alphaMode = 'BLEND';
+    if (p.alphaTest) { m.alphaMode = 'MASK'; m.alphaCutoff = p.alphaTestValue ?? 0.5; }
+  }
+  if (m.alphaMode === 'BLEND' || /^glass/.test(name)) m.doubleSided = true;
+  return m;
+}
+const used = new Set();
 const matIndex = new Map(); const matInfo = {};
 function material(uuid) {
   const name = uuid ? path.basename(uuid, '.lmat') : '__none';
   if (!matIndex.has(name)) {
     matIndex.set(name, gltf.materials.length);
-    gltf.materials.push({ name });
     const f = path.join(packDir, prefix + 'mat', name + '.lmat');
     if (fs.existsSync(f)) {
       const p = JSON.parse(fs.readFileSync(f, 'utf8')).props;
@@ -115,7 +183,8 @@ function material(uuid) {
       const rest = { ...p }; delete rest.textures; delete rest.defines;
       for (const k of Object.keys(rest)) if (k.startsWith('s_')) delete rest[k];
       matInfo[name] = { ...rest, tex };
-    }
+      gltf.materials.push(pbrFrom(name, rest, tex));
+    } else gltf.materials.push({ name });
   }
   return matIndex.get(name);
 }
@@ -167,6 +236,7 @@ for (const p of prefabs) {
   const j = JSON.parse(fs.readFileSync(path.join(fabDir, p + '.lh'), 'utf8'));
   gltf.scenes[0].nodes.push(node(j, fabDir));
 }
+if (used.size) gltf.extensionsUsed = [...used];
 const bin = Buffer.concat(chunks); const binPad = (4 - (bin.length % 4)) % 4;
 gltf.buffers.push({ byteLength: bin.length + binPad });
 let json = Buffer.from(JSON.stringify(gltf)); const jp = (4 - (json.length % 4)) % 4; json = Buffer.concat([json, Buffer.alloc(jp, 0x20)]);
@@ -177,4 +247,4 @@ const bh = Buffer.alloc(8); bh.writeUInt32LE(bin.length + binPad, 0); bh.writeUI
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(path.join(outDir, 'car.glb'), Buffer.concat([head, jh, json, bh, bin, Buffer.alloc(binPad)]));
 fs.writeFileSync(path.join(outDir, 'materials.json'), JSON.stringify(matInfo, null, 1));
-console.log({ nodes: gltf.nodes.length, meshNodes, skipped, meshes: gltf.meshes.length, materials: gltf.materials.length, bytes: total });
+console.log({ nodes: gltf.nodes.length, meshNodes, skipped, meshes: gltf.meshes.length, materials: gltf.materials.length, textures: (gltf.textures || []).length, bytes: total });

@@ -71,12 +71,13 @@ function dropGround(root) {
 }
 
 // ---------------------------------------------------------------- generic parts
+// English names plus the pinyin ones Chinese pipelines use (neishi 内饰, luntai 轮胎, lungu 轮毂, shache 刹车, deng 灯)
 const RX = {
-  interior: /interior|seat|dash|steer|pedal|cockpit|cabin|floormat|carpet|gauge|speedo|内饰|座椅|方向盘/i,
-  glass: /glass|window|windshield|windscreen|lens|玻璃|车窗/i,
-  tire: /tire|tyre|rubber|轮胎/i,
-  wheel: /wheel|rim|hub|brake|disc|caliper|轮毂|刹车/i,
-  light: /light|lamp|signal|灯/i,
+  interior: /interior|seat|dash|steer|pedal|cockpit|cabin|floormat|carpet|gauge|speedo|neish|_INS(\s|$)|^car_door|内饰|座椅|方向盘/i,
+  glass: /glass|window|windshield|windscreen|lens|boli|玻璃|车窗/i,
+  tire: /tire|tyre|rubber|luntai|轮胎/i,
+  wheel: /wheel|rim|hub|brake|disc|caliper|lungu|shache|轮毂|刹车/i,
+  light: /light|lamp|signal|deng|灯/i,
   nose: /front|head|hood|bonnet|grill|bumper_?f|车头|前/i,
 };
 
@@ -85,6 +86,7 @@ function classify(o, mat) {
   if (RX.interior.test(chain) || RX.interior.test(mn)) return SKIP;
   if (mat.transmission > 0 || RX.glass.test(mn) || (mat.transparent && mat.opacity < 0.96 && !mat.alphaTest)) return KIND.GLASS;
   if (RX.tire.test(mn) || RX.tire.test(o.name || '')) return KIND.TIRE;
+  if (/_Tire_/.test(chain)) return KIND.RIM;
   if ((RX.wheel.test(chain) || RX.wheel.test(mn)) && !RX.light.test(mn) && !RX.light.test(o.name || '')) return KIND.RIM;
   return KIND.BODY;
 }
@@ -94,7 +96,9 @@ function glassFrom(mat) {
   const isLamp = RX.light.test(mat.name || '');
   return new THREE.MeshPhysicalMaterial({
     name: mat.name, color: isLamp ? 0x1b1d20 : 0x07090b, metalness: 0, roughness: 0.03,
-    transparent: true, opacity: isLamp ? 0.28 : 0.72, depthWrite: false, envMapIntensity: 1.3, side: THREE.DoubleSide,
+    transparent: true, depthWrite: false, envMapIntensity: 1.3, side: THREE.DoubleSide,
+    // keep the file's own tint where it has one (tinted privacy glass vs. clear lamp covers)
+    opacity: mat.transparent && mat.opacity < 0.99 ? THREE.MathUtils.clamp(mat.opacity, 0.25, 0.9) : isLamp ? 0.28 : 0.72,
   });
 }
 
@@ -105,14 +109,28 @@ function toPBR(mat) {
   return m;
 }
 
+// a wheel part has to look like one: low on the car and clear of the bumpers (badges often reuse wheel materials)
+function plausibleWheel(o, all) {
+  const b = new THREE.Box3().setFromObject(o, true), H = all.max.y - all.min.y, L = all.max.z - all.min.z;
+  const c = b.getCenter(_v);
+  return c.y < all.min.y + H * 0.38 && b.min.y < all.min.y + H * 0.2 && b.min.z > all.min.z + L * 0.03 && b.max.z < all.max.z - L * 0.03;
+}
+
 function dressGeneric(root, { hide = [] } = {}) {
   const cache = new Map();
   const meshes = [];
+  root.updateMatrixWorld(true);
+  const all = new THREE.Box3().setFromObject(root, true);
   root.traverse((o) => {
     if (!o.isMesh) return;
     if (!o.visible || hide.some((h) => chainName(o).includes(h))) { o.visible = false; return; }
+    let wheelOk = null;
     const fix = (mat) => {
-      const kind = classify(o, mat);
+      let kind = classify(o, mat);
+      if (kind === KIND.RIM || kind === KIND.TIRE) {
+        if (wheelOk === null) wheelOk = plausibleWheel(o, all);
+        if (!wheelOk) kind = KIND.BODY;
+      }
       const key = mat.uuid + '|' + kind;
       if (!cache.has(key)) {
         let m;
