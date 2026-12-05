@@ -1,0 +1,7 @@
+node_modules
+dist
+.DS_Store
+
+# Local-only vehicle packs (third-party rights, never committed)
+public/car/
+.claude/

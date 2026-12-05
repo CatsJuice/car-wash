@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>精洗模拟 · Car Wash</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+
+    <div id="loading">
+      <div class="load-card">
+        <div class="load-title">精洗工位准备中</div>
+        <div class="load-sub" id="load-text">载入车辆模型…</div>
+        <div class="bar"><i id="load-bar"></i></div>
+        <div class="load-note" id="load-note"></div>
+      </div>
+    </div>
+
+    <aside id="steps" class="panel">
+      <header>
+        <b>精洗流程</b>
+        <span id="cur-step"></span>
+        <span id="timer">00:00</span>
+        <button id="btn-fold" title="收起 / 展开" aria-label="收起或展开流程">▾</button>
+      </header>
+      <ol id="step-list"></ol>
+      <footer>
+        <button id="btn-garage">车库</button>
+        <button id="btn-reset">重新弄脏</button>
+        <button id="btn-sound">声音：开</button>
+      </footer>
+      <div id="credit"></div>
+    </aside>
+
+    <div id="hint" class="panel"></div>
+    <nav id="views" class="panel" aria-label="快速视角"></nav>
+    <div id="toast"></div>
+
+    <nav id="toolbar" class="panel">
+      <section>
+        <h4>药剂</h4>
+        <div class="row" id="chem-row"></div>
+      </section>
+      <i class="sep"></i>
+      <section>
+        <h4>工具</h4>
+        <div class="row" id="tool-row"></div>
+      </section>
+    </nav>
+
+    <div id="help">左键：使用工具（喷壶一下一下点）　·　空白处拖动：环视　·　右键拖动 / WASD：平移　·　滚轮：远近　·　右上角 / Z–/：快速视角　·　数字键 / 点药剂墙：切换</div>
+
+    <div id="result" class="hidden">
+      <div class="panel result-card">
+        <h2>交车！</h2>
+        <p id="result-text"></p>
+        <div class="result-grid" id="result-grid"></div>
+        <div class="result-actions">
+          <button id="btn-admire">继续欣赏</button>
+          <button id="btn-again" class="primary">再洗一台</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

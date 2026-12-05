@@ -1,0 +1,175 @@
+精洗模拟 · Car Wash —— 许可协议
+Copyright (c) 2026 Cats Juice. 保留所有权利 / All rights reserved.
+
+本协议为非商业、仅限学习与交流的专有许可，不是开源许可。中文文本与英文文本如有不一致，以中文文本为准。
+获取、复制、运行或修改本仓库中的任何内容，即表示你已阅读并同意本协议全部条款；不同意请立即删除。
+
+====================================================================
+一、适用范围
+====================================================================
+
+本仓库内容分为三部分，适用不同条款：
+
+  A 部分「原创内容」：除 B、C 部分以外的全部内容，包括 src/、tools/、index.html、
+    样式、文档，以及代码程序化生成的场景、道具、贴图、标签与界面。
+
+  B 部分「第三方资源」：public/cars/carconcept.glb（车辆模型）与 public/draco/
+    （Draco 解码器）。它们不是本项目作者的作品，分别适用其原始许可，见第三部分与
+    public/cars/NOTICE.md。
+
+  C 部分「用户自备车辆」：使用者通过「车库」上传的模型，或自行放在本地 public/car/
+    目录下的车辆资源。这些内容不属于本仓库，也从不随本仓库分发（public/car/ 已被
+    git 忽略），见第四部分。
+
+====================================================================
+二、A 部分「原创内容」的许可
+====================================================================
+
+1. 授权
+   在遵守本协议的前提下，作者授予你一项个人的、非独占的、不可转让、不可再许可、
+   可随时撤销的许可，仅可出于以下目的查看、下载、运行和修改 A 部分：
+     (a) 个人学习与研究；
+     (b) 非营利的教学；
+     (c) 非商业的技术交流与讨论（例如在技术社区中引用片段并注明出处）。
+
+2. 禁止
+   未经作者事先书面许可，不得：
+     (a) 将 A 部分全部或部分用于任何商业目的，包括但不限于：出售、出租、收费下载、
+         付费服务、广告变现、赞助引流、内嵌于商业产品或服务、作为商业项目的组成部分、
+         作为外包或接单交付物；
+     (b) 将 A 部分作为可公开访问的网站、应用、小程序、游戏或在线演示部署与运营
+         （作者本人维护的官方演示 https://catsjuice.github.io/car-wash/ 除外）；
+     (c) 去除、修改或遮挡本协议、版权声明及第三方资源的署名；
+     (d) 以本项目或其修改版本暗示与任何汽车厂商、模型作者或其他第三方存在合作、
+         授权或背书关系；
+     (e) 将 A 部分用于训练、微调或评测以商业为目的的机器学习模型。
+
+3. 再分发
+   仅允许以非商业目的、以源码形式、免费再分发 A 部分（含修改版本），且须同时满足：
+     (a) 完整附带本 LICENSE 文件，并保持本协议条款不变；
+     (b) 在显著位置注明原作者与原始出处，并标明你所做的修改；
+     (c) 随附 B 部分时，遵守其各自的许可（包括署名要求）；
+     (d) 不得随附任何 C 部分内容。
+
+====================================================================
+三、B 部分「第三方资源」
+====================================================================
+
+1. 车辆模型 public/cars/carconcept.glb
+   “Car Concept”，作者 Eric Chadwick，版权所有 Darmstadt Graphics Group GmbH（2024），
+   基于 Unity Fan 以 CC0 发布的 “FREE Concept Car 004”。
+   许可：Creative Commons Attribution 4.0 International（CC BY 4.0）
+   https://creativecommons.org/licenses/by/4.0/
+   来源：https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+   文件未经修改；运行时隐藏了车牌与方向盘徽标、去掉了胎侧文字贴图。模型中出现的
+   Khronos 标志属于 Khronos Group 的商标，本项目与 Khronos Group 无关联、未获其背书。
+   本协议第二部分的限制不适用于该模型本身：你可以按 CC BY 4.0 的条款使用它。
+
+2. Draco 解码器 public/draco/
+   来自 three.js 发行包（three/examples/jsm/libs/draco），源自 Google Draco，
+   许可：Apache License 2.0。
+
+3. 通过 npm 引用的依赖（three、three-mesh-bvh、vite 等）不属于本仓库内容，
+   分别适用其各自的许可证（MIT）。
+
+====================================================================
+四、C 部分「用户自备车辆」
+====================================================================
+
+1. 车库上传的模型只保存在使用者本机浏览器（IndexedDB）中，本项目不会把它们上传到
+   任何服务器，作者也无法访问。
+2. 使用者须自行确认对其上传或放入 public/car/ 的模型拥有合法使用权，并遵守模型
+   权利人的许可条款与相关法律法规。真实车型的外观、名称和标识通常受著作权、商标权
+   或外观设计权保护，即使模型文件本身是免费下载的。
+3. 不得将 C 部分内容加入本仓库或其任何再分发版本，不得将包含 C 部分内容的版本
+   公开部署。
+4. 使用 C 部分产生的一切法律责任由使用者自行承担，与本项目作者无关。
+
+====================================================================
+五、无担保与责任限制
+====================================================================
+
+本项目按「现状」提供，不附带任何明示或默示的担保，包括但不限于适销性、特定用途适用性
+及不侵权的担保。在任何情况下，作者均不对因使用或无法使用本项目而产生的任何直接、间接、
+附带、特殊或后果性损害承担责任。
+
+====================================================================
+六、终止
+====================================================================
+
+如你违反本协议任何条款，本协议授予你的全部许可自动立即终止，你须立即停止使用并删除
+本项目 A 部分的全部副本（含修改版本与派生内容）。
+
+====================================================================
+七、其他
+====================================================================
+
+1. 本协议未明确授予的一切权利，均由作者保留。
+2. 商业合作或超出本协议范围的使用，请先取得作者书面许可。
+3. 本项目与任何汽车厂商无关联。场景中的「净界 DETAIL LAB」等品牌、产品名称均为虚构。
+
+
+--------------------------------------------------------------------
+ENGLISH VERSION (for reference; the Chinese text prevails)
+--------------------------------------------------------------------
+
+This is a proprietary, non-commercial, study-and-discussion-only licence. It is NOT
+an open-source licence. By obtaining, copying, running or modifying anything in this
+repository you agree to all of these terms; if you do not agree, delete it.
+
+1. Scope
+   Part A "Original Content": everything except Parts B and C (src/, tools/, index.html,
+   styles, docs, and all procedurally generated scenery, props, textures, labels and UI).
+   Part B "Third-party Assets": public/cars/carconcept.glb and public/draco/, each under
+   its own licence (see below and public/cars/NOTICE.md).
+   Part C "User-supplied Vehicles": models uploaded through the Garage or placed locally in
+   public/car/. They are not part of this repository and are never distributed with it
+   (public/car/ is git-ignored).
+
+2. Part A
+   You are granted a personal, non-exclusive, non-transferable, non-sublicensable,
+   revocable licence to view, download, run and modify Part A solely for personal study
+   and research, non-profit teaching, and non-commercial technical discussion.
+   Without prior written permission you may NOT: use any of it commercially (selling,
+   renting, paid downloads or services, advertising, sponsorship, inclusion in commercial
+   products or client deliverables); deploy or operate it as a publicly accessible site,
+   app, game or demo (except the author's official demo at
+   https://catsjuice.github.io/car-wash/); remove or alter this licence, copyright
+   notices or third-party attributions; imply any affiliation with or endorsement by any
+   car maker, model author or other third party; or use it to train, fine-tune or
+   evaluate commercial machine-learning models.
+   You may redistribute Part A (modified or not) only in source form, free of charge,
+   for non-commercial purposes, with this LICENSE unchanged, with credit to the original
+   author and a description of your changes, honouring the licences of any Part B assets
+   you include, and without any Part C content.
+
+3. Part B
+   public/cars/carconcept.glb: "Car Concept" by Eric Chadwick, (c) 2024 Darmstadt Graphics
+   Group GmbH, based on the CC0 "FREE Concept Car 004" by Unity Fan. Licensed under
+   CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Source:
+   https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+   The file is unmodified; at runtime the licence plate and steering-wheel emblem are
+   hidden and the tyre-sidewall lettering texture is removed. Khronos logos in the model
+   are trademarks of the Khronos Group, which does not endorse this project. The
+   restrictions of Part A do not apply to this model; it may be used under CC BY 4.0.
+   public/draco/: Draco decoder from the three.js distribution (Google Draco),
+   Apache License 2.0.
+   npm dependencies (three, three-mesh-bvh, vite, ...) are not part of this repository and
+   remain under their own (MIT) licences.
+
+4. Part C
+   Uploaded models stay in the user's own browser (IndexedDB) and are never sent to any
+   server. Users are solely responsible for having the right to use any model they upload
+   or place in public/car/; real car designs, names and badges are usually protected even
+   when a model file is free to download. Part C content must not be added to this
+   repository or any redistribution of it, nor publicly deployed.
+
+5. THE PROJECT IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
+   IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DAMAGES ARISING FROM ITS USE.
+
+6. Any breach terminates all rights granted here automatically and immediately; you
+   must then stop using and delete all copies of Part A, including modified and derived
+   ones.
+
+7. All rights not expressly granted are reserved. This project is not affiliated with any
+   car maker. "净界 DETAIL LAB" and other brands shown in the scene are fictional.
