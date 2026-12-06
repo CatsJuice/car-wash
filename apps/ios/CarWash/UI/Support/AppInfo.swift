@@ -1,13 +1,11 @@
 import SwiftUI
 import UIKit
 
-/// The product name lives here and nowhere else until the name is chosen.
-/// The catalogue key "AppName" carries the placeholder in both languages
-/// ("精洗" for zh-Hans, "Car Wash" for English).
+/// The product name: 泡沫车间 (zh-Hans) / Foamwork (English).
+/// The catalogue key "AppName" carries it in-app; InfoPlist.xcstrings carries
+/// the same name for the home screen (CFBundleDisplayName / CFBundleName).
 enum AppName {
     static let key = "AppName"
-    static let placeholderChinese = "精洗"
-    static let placeholderLatin = "Car Wash"
 
     static var display: String { String(localized: "AppName") }
 }

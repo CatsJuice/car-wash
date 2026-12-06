@@ -43,17 +43,17 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Car Wash"
+            "value": "Foamwork"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "精洗"
+            "value": "泡沫车间"
           }
         }
       },
-      "comment": "App name placeholder until the final name is chosen"
+      "comment": "App name (About page title); matches the home-screen name in InfoPlist.xcstrings"
     },
     "Cancel": {
       "comment": "Feedback form (AirFeedback): toolbar button",

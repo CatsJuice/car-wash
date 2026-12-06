@@ -165,7 +165,7 @@ public enum GameText: String, CaseIterable, Sendable {
         .showcaseExitTooltip: ("退出欣赏模式（Esc）", "Exit showcase mode (Esc)"),
         .help: ("左键：使用工具（喷壶一下一下点）　·　空白处拖动：环视　·　右键拖动 / WASD：平移　·　滚轮：远近　·　右上角 / Z–/：快速视角　·　P：欣赏模式　·　Ctrl / Alt：隐藏界面　·　数字键 / 点药剂墙：切换",
                 "Tap or drag on the car: use the tool (tap spray bottles once per squirt) · Drag elsewhere: look around · Two fingers: pan · Pinch: zoom · Quick views: top right · Tap the chemical wall: switch"),
-        .pageTitle: ("精洗模拟 · Car Wash", "Car Wash · Detailing Simulator"),
+        .pageTitle: ("泡沫车间", "Foamwork"),
     ]
 }
 
