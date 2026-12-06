@@ -139,7 +139,7 @@ final class GameSession: GameModel {
     var allDone: Bool { currentStepIndex < 0 && result != nil }
 
     var headerProgressText: String {
-        guard let step = activeStep else { return String(localized: "全部完成 ✓") }
+        guard let step = activeStep else { return "\(steps.count)/\(steps.count) · 100%" }
         return "\(currentStepIndex + 1)/\(steps.count) · \(step.percent)%"
     }
 
