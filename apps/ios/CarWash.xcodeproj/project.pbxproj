@@ -6,6 +6,11 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		A1B2C3D40000000000000010 /* carconcept.glb in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000011 /* carconcept.glb */; };
+		A1B2C3D40000000000000012 /* NOTICE.md in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000013 /* NOTICE.md */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		A1B2C3D40000000000000001 /* App proxy */ = {
 			isa = PBXContainerItemProxy;
@@ -19,6 +24,8 @@
 /* Begin PBXFileReference section */
 		A1B2C3D40000000000000002 /* CarWashTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CarWashTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		E1D1C645818EB0816572F68E /* CarWash.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = CarWash.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1B2C3D40000000000000011 /* carconcept.glb */ = {isa = PBXFileReference; lastKnownFileType = file; name = carconcept.glb; path = "../web/public/cars/carconcept.glb"; sourceTree = SOURCE_ROOT; };
+		A1B2C3D40000000000000013 /* NOTICE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = NOTICE.md; path = "../web/public/cars/NOTICE.md"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -146,6 +153,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1B2C3D40000000000000010 /* carconcept.glb in Resources */,
+				A1B2C3D40000000000000012 /* NOTICE.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

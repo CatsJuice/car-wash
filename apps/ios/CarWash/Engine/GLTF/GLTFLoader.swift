@@ -38,7 +38,7 @@ final class GLTFLoader {
 
     /// Loads a glTF file from memory.  `baseURL` resolves external buffers and
     /// images; it may be nil for fully self-contained files.
-    static func load(data: Data, baseURL: URL?, name: String? = nil,
+    static func load(data: Data, baseURL: URL? = nil, name: String? = nil,
                      options: Options = Options()) throws -> SceneAsset {
         let container = try GLBContainer.parse(data)
         let document: GLTFDocument
