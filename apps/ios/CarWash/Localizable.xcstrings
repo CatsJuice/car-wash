@@ -1,15 +1,2254 @@
 {
-  "sourceLanguage" : "en",
-  "strings" : {
-    "Airbuild is ready" : {
-
+  "sourceLanguage": "en",
+  "strings": {
+    " · 已掉头": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · Flipped"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · 已掉头"
+          }
+        }
+      },
+      "comment": "Appended to the source line"
     },
-    "Made with AirBuild" : {
-      "comment" : "Credit at the bottom of Settings. Keep the name AirBuild as is."
+    "AppName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Car Wash"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精洗"
+          }
+        }
+      },
+      "comment": "App name placeholder until the final name is chosen"
     },
-    "Tap count: %lld" : {
-
+    "Made with AirBuild": {
+      "comment": "Credit at the bottom of Settings. Keep the name AirBuild as is.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Made with AirBuild"
+          }
+        }
+      }
+    },
+    "PA 壶喷预洗液 → 清水冲掉泥沙": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foam pre-wash → rinse the grit away"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PA 壶喷预洗液 → 清水冲掉泥沙"
+          }
+        }
+      },
+      "comment": "Step description"
+    },
+    "上光剂": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dressing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上光剂"
+          }
+        }
+      },
+      "comment": "Chemical, short toolbar label"
+    },
+    "上蜡刷": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dressing Brush"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上蜡刷"
+          }
+        }
+      },
+      "comment": "Tool"
+    },
+    "上蜡刷 · 轮胎上光剂": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brush · Tire Dressing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上蜡刷 · 轮胎上光剂"
+          }
+        }
+      },
+      "comment": "Hint title"
+    },
+    "上蜡刷蘸上光剂涂抹胎壁": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brush dressing onto the sidewalls"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上蜡刷蘸上光剂涂抹胎壁"
+          }
+        }
+      },
+      "comment": "Step description"
+    },
+    "交车！": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done!"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "交车！"
+          }
+        }
+      },
+      "comment": "Result card title"
+    },
+    "从车库删除这台车？模型文件会从这台设备上移除。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this car from the garage? The model file will be removed from this device."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从车库删除这台车？模型文件会从这台设备上移除。"
+          }
+        }
+      }
+    },
+    "保存失败：%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't save: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存失败：%@"
+          }
+        }
+      }
+    },
+    "全车": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overview"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全车"
+          }
+        }
+      },
+      "comment": "Quick view"
+    },
+    "全车覆盖一层预洗泡沫，等它裹着泥沙往下流，再<b>用清水冲掉</b>。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cover the whole car in pre-wash foam, let it carry the grit down, then <b>rinse it off</b>."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全车覆盖一层预洗泡沫，等它裹着泥沙往下流，再<b>用清水冲掉</b>。"
+          }
+        }
+      },
+      "comment": "Hint"
+    },
+    "全部完成 ✓": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All done ✓"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部完成 ✓"
+          }
+        }
+      },
+      "comment": "Step capsule when every step is done"
+    },
+    "关": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关"
+          }
+        }
+      },
+      "comment": "Sound off"
+    },
+    "关于与致谢": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About & Credits"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关于与致谢"
+          }
+        }
+      }
+    },
+    "内置": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内置"
+          }
+        }
+      }
+    },
+    "再洗一台": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wash Another"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再洗一台"
+          }
+        }
+      }
+    },
+    "划痕风险": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scratch Risk"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "划痕风险"
+          }
+        }
+      }
+    },
+    "删除": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除"
+          }
+        }
+      }
+    },
+    "加载失败：%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to load: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加载失败：%@"
+          }
+        }
+      },
+      "comment": "Loading failure"
+    },
+    "加载失败：模型里没有找到可用的网格": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to load: No usable mesh found in the model"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加载失败：模型里没有找到可用的网格"
+          }
+        }
+      },
+      "comment": "Debug screen"
+    },
+    "反馈功能即将上线。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feedback is coming soon."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "反馈功能即将上线。"
+          }
+        }
+      },
+      "comment": "Placeholder until AirFeedback is wired"
+    },
+    "取消": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        }
+      }
+    },
+    "只支持 .glb 或单文件 .gltf": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only .glb or single-file .gltf is supported"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只支持 .glb 或单文件 .gltf"
+          }
+        }
+      }
+    },
+    "右侧": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右侧"
+          }
+        }
+      },
+      "comment": "Quick view"
+    },
+    "右前轮": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Front Right"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右前轮"
+          }
+        }
+      },
+      "comment": "Quick view"
+    },
+    "右后轮": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rear Right"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右后轮"
+          }
+        }
+      },
+      "comment": "Quick view"
+    },
+    "喷壶 · 轮胎清洁剂": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprayer · Tire Cleaner"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喷壶 · 轮胎清洁剂"
+          }
+        }
+      },
+      "comment": "Hint title"
+    },
+    "喷壶 · 除锈剂": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprayer · Iron Remover"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喷壶 · 除锈剂"
+          }
+        }
+      },
+      "comment": "Hint title"
+    },
+    "在<b>有泡沫</b>的漆面上<b>来回搓</b>，手套会把泡沫连同污垢一起带走；没预洗就擦会带着泥沙划伤车漆。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "<b>Scrub</b> paint that <b>has foam</b> on it; the mitt lifts foam and dirt together. Wiping without a pre-wash drags grit and scratches the paint."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在<b>有泡沫</b>的漆面上<b>来回搓</b>，手套会把泡沫连同污垢一起带走；没预洗就擦会带着泥沙划伤车漆。"
+          }
+        }
+      },
+      "comment": "Hint"
+    },
+    "在<b>洗净吹干</b>的轮胎胎壁上均匀涂抹，黑亮如新。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spread it evenly on <b>clean, dry</b> sidewalls for a deep, new-looking black."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在<b>洗净吹干</b>的轮胎胎壁上均匀涂抹，黑亮如新。"
+          }
+        }
+      },
+      "comment": "Hint"
+    },
+    "在车身中心使用工具": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use tool at the center of the car"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在车身中心使用工具"
+          }
+        }
+      },
+      "comment": "VoiceOver custom action"
+    },
+    "声音": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sound"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "声音"
+          }
+        }
+      }
+    },
+    "大毛巾": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drying Towel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大毛巾"
+          }
+        }
+      },
+      "comment": "Tool, full name"
+    },
+    "大风枪": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Air Blower"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大风枪"
+          }
+        }
+      },
+      "comment": "Tool, full name"
+    },
+    "大风枪赶水 + 大毛巾擦干": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blow the water off + towel dry"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大风枪赶水 + 大毛巾擦干"
+          }
+        }
+      },
+      "comment": "Step description"
+    },
+    "好": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好"
+          }
+        }
+      }
+    },
+    "完成": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
+          }
+        }
+      }
+    },
+    "对着<b>胎壁</b>一下一下喷出泡沫，然后换<b>轮胎刷</b>来回刷。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pump foam onto the <b>sidewalls</b>, then switch to the <b>tire brush</b> and scrub."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对着<b>胎壁</b>一下一下喷出泡沫，然后换<b>轮胎刷</b>来回刷。"
+          }
+        }
+      },
+      "comment": "Hint"
+    },
+    "导入 · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入 · %@"
+          }
+        }
+      },
+      "comment": "Garage source line with file size"
+    },
+    "导入前确认": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before You Import"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入前确认"
+          }
+        }
+      }
+    },
+    "展开流程": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expand steps"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "展开流程"
+          }
+        }
+      },
+      "comment": "VoiceOver hint of the step capsule"
+    },
+    "工位中": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the Bay"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工位中"
+          }
+        }
+      }
+    },
+    "左侧": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左侧"
+          }
+        }
+      },
+      "comment": "Quick view"
+    },
+    "左前轮": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Front Left"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左前轮"
+          }
+        }
+      },
+      "comment": "Quick view"
+    },
+    "左后轮": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rear Left"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左后轮"
+          }
+        }
+      },
+      "comment": "Quick view"
+    },
+    "已入库，正在开进工位…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added — driving it into the bay…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已入库，正在开进工位…"
+          }
+        }
+      }
+    },
+    "布置工位、扫描车身…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setting up the bay, scanning the body…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "布置工位、扫描车身…"
+          }
+        }
+      },
+      "comment": "Loading status"
+    },
+    "平铺拖动收水，一遍带走残留水珠。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lay it flat and drag to pick up the leftover water in one pass."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平铺拖动收水，一遍带走残留水珠。"
+          }
+        }
+      },
+      "comment": "Hint"
+    },
+    "开": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开"
+          }
+        }
+      },
+      "comment": "Sound on"
+    },
+    "开源许可": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open-Source Licenses"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开源许可"
+          }
+        }
+      },
+      "comment": "About section"
+    },
+    "开进工位": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drive In"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开进工位"
+          }
+        }
+      }
+    },
+    "当前步骤建议使用": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggested for the current step"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前步骤建议使用"
+          }
+        }
+      },
+      "comment": "VoiceOver hint on suggested tools"
+    },
+    "快速视角": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick Views"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快速视角"
+          }
+        }
+      },
+      "comment": "Quick view panel / button"
+    },
+    "意见反馈": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send Feedback"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "意见反馈"
+          }
+        }
+      }
+    },
+    "扇形高压水刀：从上往下冲，泡沫、泥沙和药剂会被水带着流到地上。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fan jet: rinse from top to bottom and the water carries foam, grit and chemicals to the floor."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扇形高压水刀：从上往下冲，泡沫、泥沙和药剂会被水带着流到地上。"
+          }
+        }
+      },
+      "comment": "Hint"
+    },
+    "手套": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mitt"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手套"
+          }
+        }
+      },
+      "comment": "Tool, short toolbar label"
+    },
+    "打满厚泡沫，趁它还没流光，用<b>洗车手套</b>从上到下来回搓。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lay on thick foam and, before it runs off, scrub top to bottom with the <b>wash mitt</b>."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打满厚泡沫，趁它还没流光，用<b>洗车手套</b>从上到下来回搓。"
+          }
+        }
+      },
+      "comment": "Hint"
+    },
+    "换回默认车辆": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to the Default Car"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "换回默认车辆"
+          }
+        }
+      }
+    },
+    "掉头": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flip"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掉头"
+          }
+        }
+      }
+    },
+    "收水": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dry"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收水"
+          }
+        }
+      },
+      "comment": "Step"
+    },
+    "收起流程": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapse steps"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收起流程"
+          }
+        }
+      },
+      "comment": "VoiceOver label of ▴"
+    },
+    "改名": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改名"
+          }
+        }
+      }
+    },
+    "文件太大（超过 300 MB）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File too large (over 300 MB)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件太大（超过 300 MB）"
+          }
+        }
+      }
+    },
+    "显示界面": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Interface"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示界面"
+          }
+        }
+      },
+      "comment": "Eye button VoiceOver label"
+    },
+    "更多": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更多"
+          }
+        }
+      },
+      "comment": "⋯ button"
+    },
+    "更多操作": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More Actions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更多操作"
+          }
+        }
+      }
+    },
+    "机盖": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hood"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "机盖"
+          }
+        }
+      },
+      "comment": "Quick view"
+    },
+    "来回刷有泡沫的<b>轮胎</b>，泡沫<b>变黄</b>说明脏污被带出来了，然后冲净。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrub the foamy <b>tires</b>; foam turning <b>yellow</b> means the dirt is coming out. Then rinse."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来回刷有泡沫的<b>轮胎</b>，泡沫<b>变黄</b>说明脏污被带出来了，然后冲净。"
+          }
+        }
+      },
+      "comment": "Hint"
+    },
+    "模型里没有找到可用的网格": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No usable mesh found in the model"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型里没有找到可用的网格"
+          }
+        }
+      },
+      "comment": "Example failure reason (debug screen)"
+    },
+    "欣赏模式": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Showcase"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "欣赏模式"
+          }
+        }
+      },
+      "comment": "Auto camera mode"
+    },
+    "正洗": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contact Wash"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正洗"
+          }
+        }
+      },
+      "comment": "Step"
+    },
+    "正洗泡沫 → 手套搓洗 → 冲净": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shampoo foam → mitt wash → rinse"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正洗泡沫 → 手套搓洗 → 冲净"
+          }
+        }
+      },
+      "comment": "Step description"
+    },
+    "正洗液": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shampoo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正洗液"
+          }
+        }
+      },
+      "comment": "Chemical"
+    },
+    "毛巾": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Towel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "毛巾"
+          }
+        }
+      },
+      "comment": "Tool, short toolbar label"
+    },
+    "水枪": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Water Gun"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "水枪"
+          }
+        }
+      },
+      "comment": "Tool"
+    },
+    "水枪 + PA 壶 · 正洗液": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gun + Foam Lance · Shampoo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "水枪 + PA 壶 · 正洗液"
+          }
+        }
+      },
+      "comment": "Hint title"
+    },
+    "水枪 + PA 壶 · 预洗液": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gun + Foam Lance · Pre-wash"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "水枪 + PA 壶 · 预洗液"
+          }
+        }
+      },
+      "comment": "Hint title"
+    },
+    "水珠会被风<b>推着在漆面上跑</b>：顺着一个方向把它们赶到车身边缘或缝隙才算吹掉。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The air <b>pushes beads across the paint</b>: chase them one way to an edge or gap to blow them off."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "水珠会被风<b>推着在漆面上跑</b>：顺着一个方向把它们赶到车身边缘或缝隙才算吹掉。"
+          }
+        }
+      },
+      "comment": "Hint"
+    },
+    "洗干净了，不过带着泥沙擦车留下了一些太阳纹。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's clean, but wiping with grit left some swirl marks."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "洗干净了，不过带着泥沙擦车留下了一些太阳纹。"
+          }
+        }
+      },
+      "comment": "Result comment when scratch risk > 12 %"
+    },
+    "洗车手套": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wash Mitt"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "洗车手套"
+          }
+        }
+      },
+      "comment": "Tool, full name"
+    },
+    "洗车画面": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wash bay"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "洗车画面"
+          }
+        }
+      },
+      "comment": "VoiceOver label of the 3D view"
+    },
+    "漆面通透，胎壁黑亮，可以交车了。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear paint, glossy black tires — ready to hand over."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "漆面通透，胎壁黑亮，可以交车了。"
+          }
+        }
+      },
+      "comment": "Result comment"
+    },
+    "点喷除锈剂 → 等渗出锈水 → 冲净": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spray iron remover → wait for rust to bleed → rinse"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点喷除锈剂 → 等渗出锈水 → 冲净"
+          }
+        }
+      },
+      "comment": "Step description"
+    },
+    "版本": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本"
+          }
+        }
+      }
+    },
+    "用时": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用时"
+          }
+        }
+      }
+    },
+    "界面已隐藏 · 双指连点两下显示": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interface hidden · double-tap with two fingers to show"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "界面已隐藏 · 双指连点两下显示"
+          }
+        }
+      },
+      "comment": "Toast"
+    },
+    "真实车型即使模型免费，外观和标识通常也受保护。请确认你有权使用这个模型。它只保存在这台设备上。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Even when a model is free, the design and badges of real cars are usually protected. Make sure you have the right to use it. It stays on this device only."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "真实车型即使模型免费，外观和标识通常也受保护。请确认你有权使用这个模型。它只保存在这台设备上。"
+          }
+        }
+      }
+    },
+    "精洗工位准备中": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing the Wash Bay"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精洗工位准备中"
+          }
+        }
+      },
+      "comment": "Loading title"
+    },
+    "精洗流程": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detailing Steps"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精洗流程"
+          }
+        }
+      },
+      "comment": "Steps panel title"
+    },
+    "精洗流程，全部完成，用时 %lld 分 %lld 秒": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detailing steps, all done, time %1$lld min %2$lld s"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精洗流程，全部完成，用时 %lld 分 %lld 秒"
+          }
+        }
+      },
+      "comment": "VoiceOver label of the step capsule when finished"
+    },
+    "精洗流程，第 %lld 步共 %lld 步，%@，%@，用时 %lld 分 %lld 秒": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detailing steps, step %1$lld of %2$lld, %3$@, %4$@, time %5$lld min %6$lld s"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精洗流程，第 %lld 步共 %lld 步，%@，%@，用时 %lld 分 %lld 秒"
+          }
+        }
+      },
+      "comment": "VoiceOver label of the step capsule"
+    },
+    "继续欣赏": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Admiring"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续欣赏"
+          }
+        }
+      }
+    },
+    "自定义车辆": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom Car"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义车辆"
+          }
+        }
+      },
+      "comment": "Default name of an imported car"
+    },
+    "自定义车辆 · 模型只保存在这台设备上，请确认你有权使用它": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom car · stored only on this device; make sure you have the right to use it"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义车辆 · 模型只保存在这台设备上，请确认你有权使用它"
+          }
+        }
+      }
+    },
+    "评分": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Score"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "评分"
+          }
+        }
+      }
+    },
+    "贴近<b>轮毂</b>一下一下喷。药剂要十几秒才和铁粉反应，慢慢渗出<b>深红色锈水</b>往下流，然后用水枪冲净。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spray close to the <b>wheels</b>, one pump at a time. It takes a dozen seconds to react, then <b>deep-red rust</b> bleeds out and runs down. Rinse it off with the water gun."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "贴近<b>轮毂</b>一下一下喷。药剂要十几秒才和铁粉反应，慢慢渗出<b>深红色锈水</b>往下流，然后用水枪冲净。"
+          }
+        }
+      },
+      "comment": "Hint; <b> = highlighted keyword"
+    },
+    "车头": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Front"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "车头"
+          }
+        }
+      },
+      "comment": "Quick view"
+    },
+    "车头方向反了时使用": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use when the car faces the wrong way"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "车头方向反了时使用"
+          }
+        }
+      },
+      "comment": "VoiceOver hint for Flip"
+    },
+    "车尾": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rear"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "车尾"
+          }
+        }
+      },
+      "comment": "Quick view"
+    },
+    "车库": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garage"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "车库"
+          }
+        }
+      }
+    },
+    "车辆名称": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Car Name"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "车辆名称"
+          }
+        }
+      },
+      "comment": "Rename prompt"
+    },
+    "车辆模型": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Car Model"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "车辆模型"
+          }
+        }
+      },
+      "comment": "About section"
+    },
+    "车辆模型：“Car Concept” · Eric Chadwick / Darmstadt Graphics Group（基于 Unity Fan 的 CC0 模型）· CC BY 4.0": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Car model: “Car Concept” · Eric Chadwick / Darmstadt Graphics Group (based on Unity Fan's CC0 model) · CC BY 4.0"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "车辆模型：“Car Concept” · Eric Chadwick / Darmstadt Graphics Group（基于 Unity Fan 的 CC0 模型）· CC BY 4.0"
+          }
+        }
+      },
+      "comment": "Built-in car credit"
+    },
+    "车顶": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roof"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "车顶"
+          }
+        }
+      },
+      "comment": "Quick view"
+    },
+    "轮毂除锈": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wheel Decon"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轮毂除锈"
+          }
+        }
+      },
+      "comment": "Step"
+    },
+    "轮胎上光": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tire Shine"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轮胎上光"
+          }
+        }
+      },
+      "comment": "Step"
+    },
+    "轮胎上光剂": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tire Dressing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轮胎上光剂"
+          }
+        }
+      },
+      "comment": "Chemical, full name"
+    },
+    "轮胎刷": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tire Brush"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轮胎刷"
+          }
+        }
+      },
+      "comment": "Tool"
+    },
+    "轮胎清洁": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tire Clean"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轮胎清洁"
+          }
+        }
+      },
+      "comment": "Step"
+    },
+    "轮胎清洁剂": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tire Cleaner"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轮胎清洁剂"
+          }
+        }
+      },
+      "comment": "Chemical"
+    },
+    "轮胎清洁剂 → 轮胎刷 → 冲净": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tire cleaner → tire brush → rinse"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轮胎清洁剂 → 轮胎刷 → 冲净"
+          }
+        }
+      },
+      "comment": "Step description"
+    },
+    "轮胎还脏或有泡沫 —— 先清洁并冲净再上光": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The tire is still dirty or foamy — clean and rinse it before dressing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轮胎还脏或有泡沫 —— 先清洁并冲净再上光"
+          }
+        }
+      },
+      "comment": "Warning toast"
+    },
+    "载入车辆：%@…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading car: %@…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "载入车辆：%@…"
+          }
+        }
+      },
+      "comment": "Loading status"
+    },
+    "载入进度": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading progress"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "载入进度"
+          }
+        }
+      },
+      "comment": "VoiceOver"
+    },
+    "这里没有泡沫 —— 先用 PA 壶打正洗泡沫，干擦会划伤车漆": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No foam here — foam it with shampoo first; wiping dry scratches the paint"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这里没有泡沫 —— 先用 PA 壶打正洗泡沫，干擦会划伤车漆"
+          }
+        }
+      },
+      "comment": "Warning toast"
+    },
+    "退出欣赏": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exit Showcase"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出欣赏"
+          }
+        }
+      },
+      "comment": "Showcase exit pill"
+    },
+    "选择文件": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose File"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择文件"
+          }
+        }
+      }
+    },
+    "重新弄脏": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make It Dirty Again"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新弄脏"
+          }
+        }
+      },
+      "comment": "Reset dirt"
+    },
+    "除锈剂": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iron Remover"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "除锈剂"
+          }
+        }
+      },
+      "comment": "Chemical"
+    },
+    "隐藏界面": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide Interface"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏界面"
+          }
+        }
+      }
+    },
+    "预洗": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pre-wash"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预洗"
+          }
+        }
+      },
+      "comment": "Step"
+    },
+    "预洗液": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pre-wash"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预洗液"
+          }
+        }
+      },
+      "comment": "Chemical"
+    },
+    "风枪": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blower"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "风枪"
+          }
+        }
+      },
+      "comment": "Tool, short toolbar label"
+    },
+    "高压水枪 · 清水": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pressure Washer · Water"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高压水枪 · 清水"
+          }
+        }
+      },
+      "comment": "Hint title"
+    },
+    "＋ 导入": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "＋ Import"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "＋ 导入"
+          }
+        }
+      },
+      "comment": "Garage nav button"
     }
   },
-  "version" : "1.0"
+  "version": "1.0"
 }
