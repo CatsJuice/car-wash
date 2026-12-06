@@ -96,6 +96,9 @@ struct GameScreen<SceneContent: View>: View {
             AboutView()
         }
         .onAppear { model.start() }
+        .onChange(of: model.analyticsScreen, initial: true) { _, screen in
+            if let screen { Analytics.screen(screen) }
+        }
     }
 
     private func fullSize(_ geo: GeometryProxy) -> CGSize {

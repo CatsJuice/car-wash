@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		F00D000000000000000000A3 /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = F00D000000000000000000A2 /* PostHog */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		A1B2C3D40000000000000001 /* App proxy */ = {
 			isa = PBXContainerItemProxy;
@@ -37,6 +41,17 @@
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		F00D000000000000000000A4 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F00D000000000000000000A3 /* PostHog in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		4B2A5E79F7D5BFD1F7DCE292 = {
@@ -77,6 +92,7 @@
 			buildConfigurationList = 8C42E519CFA30563C7D495EB /* Build configuration list for PBXNativeTarget "CarWash" */;
 			buildPhases = (
 				485B7BB5562F3ABD154D4B35 /* Sources */,
+				F00D000000000000000000A4 /* Frameworks */,
 				64723A455F920BBCE48BF909 /* Resources */,
 			);
 			buildRules = (
@@ -88,6 +104,7 @@
 			);
 			name = CarWash;
 			packageProductDependencies = (
+				F00D000000000000000000A2 /* PostHog */,
 			);
 			productName = CarWash;
 			productReference = E1D1C645818EB0816572F68E /* CarWash.app */;
@@ -120,6 +137,9 @@
 			);
 			mainGroup = 4B2A5E79F7D5BFD1F7DCE292;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				F00D000000000000000000A1 /* XCRemoteSwiftPackageReference "posthog-ios" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A0906AD77C76E090572F0E63 /* Products */;
 			projectDirPath = "";
@@ -394,6 +414,25 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		F00D000000000000000000A1 /* XCRemoteSwiftPackageReference "posthog-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/PostHog/posthog-ios";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 4.2.9;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		F00D000000000000000000A2 /* PostHog */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F00D000000000000000000A1 /* XCRemoteSwiftPackageReference "posthog-ios" */;
+			productName = PostHog;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 8238217991C4C82D1BCE751B /* Project object */;
 }

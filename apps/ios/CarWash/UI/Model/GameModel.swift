@@ -86,6 +86,8 @@ final class GameSession: GameModel {
     private var started = false
     private var toolTouching = false
     private var lastDoneSteps: Set<WashStepID> = []
+    /// Wash time when the previous step finished, for step durations in analytics.
+    private var lastStepDoneElapsed: TimeInterval = 0
     private var toastTask: Task<Void, Never>?
     private var resultTask: Task<Void, Never>?
     private var idleTask: Task<Void, Never>?
@@ -149,6 +151,16 @@ final class GameSession: GameModel {
 
     var builtInCarName: String { garage.builtIn.name }
 
+    /// The screen analytics reports; nil while loading. Shape only, no car names.
+    var analyticsScreen: Analytics.Screen? {
+        guard phase == .ready else { return nil }
+        if isAboutPresented { return .about }
+        if isGaragePresented { return .garage }
+        if showcase { return .showcase }
+        if stepsPanelExpanded { return .steps }
+        return .play
+    }
+
     // MARK: Lifecycle
 
     func start() {
@@ -175,6 +187,7 @@ final class GameSession: GameModel {
         admiring = false
         steps = WashStepID.allCases.map { WashStep(id: $0, progress: 0) }
         lastDoneSteps = []
+        lastStepDoneElapsed = 0
         elapsed = 0
         scratchRisk = 0
         currentView = .overview
@@ -195,6 +208,7 @@ final class GameSession: GameModel {
         admiring = false
         steps = WashStepID.allCases.map { WashStep(id: $0, progress: 0) }
         lastDoneSteps = []
+        lastStepDoneElapsed = 0
         elapsed = 0
         scratchRisk = 0
         selectedItem = .iron
@@ -211,6 +225,7 @@ final class GameSession: GameModel {
         admiring = false
         steps = WashStepID.allCases.map { WashStep(id: $0, progress: 0) }
         lastDoneSteps = []
+        lastStepDoneElapsed = 0
         elapsed = 0
         scratchRisk = 0
         engine.resetDirt()
@@ -495,9 +510,14 @@ final class GameSession: GameModel {
         }
         steps = updated
         let done = Set(steps.filter(\.isDone).map(\.id))
-        if !done.subtracting(lastDoneSteps).isEmpty {
+        let newlyDone = done.subtracting(lastDoneSteps)
+        if !newlyDone.isEmpty {
             lastDoneSteps = done
             Haptics.success()
+            for (index, step) in WashStepID.allCases.enumerated() where newlyDone.contains(step) {
+                Analytics.stepCompleted(step, index: index, seconds: snapshot.elapsed - lastStepDoneElapsed)
+            }
+            lastStepDoneElapsed = snapshot.elapsed
         }
     }
 
@@ -519,6 +539,7 @@ final class GameSession: GameModel {
             showToast(kind.message, style: .warning)
         case .finished(let result):
             self.result = result
+            Analytics.washFinished(seconds: result.elapsed, score: result.score, scratchRisk: result.scratchRisk)
             resultTask?.cancel()
             resultTask = Task { [weak self] in
                 try? await Task.sleep(nanoseconds: 900_000_000)
