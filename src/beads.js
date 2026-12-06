@@ -37,8 +37,8 @@ export class Beads {
     return true;
   }
 
-  // air: null, or { aim, dir, radius } - where the air lands, which way it runs along the panel, how far it reaches
-  update(dt, air) {
+  // airs: null, or a list of { aim, dir, radius } - where each air gun lands, which way it runs along the panel, how far it reaches
+  update(dt, airs) {
     const { pos, nor, vel, size, idle, alive } = this;
     let drawn = 0;
     for (let i = 0; i < this.max; i++) {
@@ -47,7 +47,7 @@ export class Beads {
       _p.set(pos[j], pos[j + 1], pos[j + 2]); _y.set(nor[j], nor[j + 1], nor[j + 2]); _d.set(vel[j], vel[j + 1], vel[j + 2]);
       // forces, all taken along the surface
       _a.set(0, 0, 0);
-      if (air) {
+      if (airs) for (const air of airs) {
         _o.copy(_p).sub(air.aim); const dist = _o.length();
         if (dist < air.radius) {
           const k = 1 - dist / air.radius;
@@ -65,7 +65,7 @@ export class Beads {
       if (sp < 0.025) {
         _d.set(0, 0, 0);
         idle[i] += dt;
-        if (idle[i] > 1.4 && !air) { alive[i] = 0; this.count--; this.onSettle && this.onSettle(_p, size[i]); continue; }
+        if (idle[i] > 1.4 && !airs) { alive[i] = 0; this.count--; this.onSettle && this.onSettle(_p, size[i]); continue; }
       } else {
         idle[i] = 0;
         _p.addScaledVector(_d, dt);

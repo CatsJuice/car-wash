@@ -174,32 +174,62 @@ const drips = new FoamDrips(scene);
 const sound = new Sound();
 const controls = new OrbitControls(camera, canvas);
 let car = null, wash = null, current = null, beads = null;
-const air = { on: false, aim: new THREE.Vector3(), dir: new THREE.Vector3(), radius: 0.5 };
 const state = { using: false, startTime: 0, elapsed: 0, finished: false, admire: false, down: null, pump: 0, pumpCool: 0, dripBudget: 0 };
 const ndc = new THREE.Vector2(0, 0);
 const raycaster = new THREE.Raycaster(); raycaster.firstHitOnly = true;
 const keys = new Set();
 
-// held tools live in the world: spray tools hover close to what they are aimed at, contact tools sit on the surface
+// Held tools live in the world: spray tools hover close to what they are aimed at, contact tools sit on the surface.
+// A "hand" is one person holding one tool: the player's, plus the crew that turns up for the auto wash.
 const rig = new THREE.Group(); scene.add(rig);
 const contact = new THREE.Group(); scene.add(contact);
-const models = {
-  gun: P.makeGun(), bIron: P.makeBottle('iron'), bTire: P.makeBottle('tire'), blower: P.makeBlower(),
-  mitt: P.makeMitt(), towel: P.makeTowel(), tbrush: P.makeTireBrush(), wax: P.makeWaxBrush(),
+const sheets = new THREE.Group(); scene.add(sheets);
+const MAKERS = {
+  gun: () => P.makeGun(), bIron: () => P.makeBottle('iron'), bTire: () => P.makeBottle('tire'), blower: () => P.makeBlower(),
+  mitt: () => P.makeMitt(), towel: () => P.makeTowel(), tbrush: () => P.makeTireBrush(), wax: () => P.makeWaxBrush(),
 };
-// bottles are modelled upright; pivot them so the nozzle axis is +Z like the other spray tools
-for (const k of ['bIron', 'bTire']) { const w = new THREE.Group(); models[k].position.y = -0.25; w.add(models[k]); w.userData.nozzle = models[k].userData.nozzle; models[k] = w; }
-for (const [k, m] of Object.entries(models)) { m.visible = false; (['gun', 'bIron', 'bTire', 'blower'].includes(k) ? rig : contact).add(m); m.traverse((o) => { o.castShadow = false; }); }
+const SPRAYERS = ['gun', 'bIron', 'bTire', 'blower'];
+const JET_RAYS = 9;
+function makeHand() {
+  const V3 = () => new THREE.Vector3();
+  const h = {
+    rig: new THREE.Group(), contact: new THREE.Group(), models: {}, current: null,
+    eye: V3(), aim: V3().set(0, 0.8, 0), aimN: V3().set(0, 1, 0), nozzle: V3(), jetDir: V3(), fanU: V3(), fanW: V3(), right: V3(), up: V3(), pose: V3(), blowDir: V3(),
+    stroke: { has: false, p: V3(), dir: V3(), speed: 0 }, poseInit: false, pump: 0, pumpCool: 0, pumpFresh: false,
+    sheet: makeJetSheet(), hits: Array.from({ length: JET_RAYS }, () => ({ p: V3(), n: V3(), on: 0 })),   // on: 0 nothing, 1 car, 2 floor
+    sheetOn: 0, air: { on: false, aim: V3(), dir: V3(), radius: 0.5 }, sound: null, level: 0,
+  };
+  rig.add(h.rig); contact.add(h.contact); sheets.add(h.sheet);
+  return h;
+}
+function modelOf(h, k) {
+  if (h.models[k]) return h.models[k];
+  let m = MAKERS[k]();
+  // bottles are modelled upright; pivot them so the nozzle axis is +Z like the other spray tools
+  if (k === 'bIron' || k === 'bTire') { const w = new THREE.Group(); m.position.y = -0.25; w.add(m); w.userData.nozzle = m.userData.nozzle; m = w; }
+  m.visible = false; m.traverse((o) => { o.castShadow = false; });
+  (SPRAYERS.includes(k) ? h.rig : h.contact).add(m);
+  return (h.models[k] = m);
+}
+function setTool(h, id) {
+  const L = h.current = LOADOUTS[id];
+  for (const m of Object.values(h.models)) m.visible = false;
+  const m = modelOf(h, L.model); m.visible = true;
+  if (L.model === 'gun') m.userData.setFoam(L.foam || null);
+  h.stroke.has = false; h.poseInit = false;
+}
+const me = makeHand();
+const crew = Array.from({ length: 4 }, makeHand);   // helpers for the auto wash
+const hands = [me, ...crew];
+crew.forEach((h) => showHand(h, false));
+function showHand(h, on) { h.rig.visible = h.contact.visible = on; if (!on) h.sheet.visible = false; }
 
 function select(id) {
-  if (!LOADOUTS[id]) return;
-  if (auto?.active && id !== auto.phase?.tool) return;
+  if (!LOADOUTS[id] || auto?.active) return;
   current = LOADOUTS[id];
-  for (const [k, m] of Object.entries(models)) m.visible = k === current.model;
-  if (current.model === 'gun') models.gun.userData.setFoam(current.foam || null);
+  setTool(me, id);
   for (const it of ITEMS) itemEls[it.id].classList.toggle('active', current.active.includes(it.id));
   $('#hint').innerHTML = `<b>${current.title}</b>　${current.tip}`;
-  stroke.has = false; poseInit = false;
 }
 
 // ---------- input ----------
@@ -209,15 +239,15 @@ function castPick() { raycaster.far = Infinity; raycaster.setFromCamera(ndc, cam
 
 canvas.addEventListener('pointerdown', (e) => {
   modTap = null;
-  if (showcase.active || auto?.active) return;
+  if (showcase.active) return;
   setNdc(e); sound.ensure();
   if (e.button !== 0 || !castCar()) stopFly();
   if (e.button !== 0 || !car) return;
-  if (castCar()) {
+  if (castCar() && !auto?.active) {
     state.using = true; controls.enabled = false; canvas.setPointerCapture(e.pointerId);
     if (!state.startTime) state.startTime = performance.now();
     // pump sprayers fire once per click
-    if (current.pump && state.pumpCool <= 0 && (!state.finished || state.admire)) { state.pump = 0.13; state.pumpCool = 0.26; state.pumpFresh = true; sound.pulse('mist', 0.2); }
+    if (current.pump && me.pumpCool <= 0 && (!state.finished || state.admire)) { me.pump = 0.13; me.pumpCool = 0.26; me.pumpFresh = true; sound.pulse('mist', 0.2); }
   } else state.down = { x: e.clientX, y: e.clientY };
 });
 canvas.addEventListener('pointermove', setNdc);
@@ -227,14 +257,14 @@ window.addEventListener('pointerup', (e) => {
   state.down = null;
 });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-canvas.addEventListener('wheel', () => { if (!showcase.active && !auto?.active) stopFly(); }, { passive: true });
+canvas.addEventListener('wheel', () => { if (!showcase.active) stopFly(); }, { passive: true });
 window.addEventListener('keydown', (e) => {
   // a lone Ctrl or Alt tap toggles the HUD; any other key in between makes it a shortcut instead
   if (e.key === 'Control' || e.key === 'Alt') { if (!e.repeat) modTap = e.key; if (e.key === 'Alt') e.preventDefault(); return; }
   modTap = null;
   if (!$('#garage')?.classList.contains('hidden') || e.target.closest?.('input, textarea')) return;
   if (showcase.active) { if (e.key === 'Escape' || e.key.toLowerCase() === 'p') exitShowcase(); return; }
-  if (auto?.active) { if (e.key === 'Escape' || e.key.toLowerCase() === 'o') stopAuto(true); return; }
+  if (auto?.active && (e.key === 'Escape' || e.key.toLowerCase() === 'o')) { stopAuto(true); return; }
   if (e.key.toLowerCase() === 'o' && !e.ctrlKey && !e.metaKey && !e.altKey) { startAuto(); return; }
   if (e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey && !e.altKey) { enterShowcase(); return; }
   const it = ITEMS.find((i) => i.key === e.key); if (it) select(it.id);
@@ -254,15 +284,16 @@ function toggleHud() {
 }
 
 // ---------- auto wash ----------
+// a crew of helpers works the car together: four on the wheels at once, two down the sides. The camera stays yours.
 let auto = null;
 function startAuto() {
   if (!auto || auto.active || showcase.active || !$('#loading').classList.contains('gone')) return;
   if (state.finished) restart();
-  stopFly(); keys.clear();
-  state.using = false; controls.enabled = false; state.auto = true;
+  state.using = false; state.auto = true;
   if (!state.startTime) state.startTime = performance.now();
   sound.ensure();
-  auto.start(camera);
+  showHand(me, false); crew.forEach((h) => showHand(h, true));
+  auto.start();
   document.body.classList.add('auto');
   updateAutoBar();
 }
@@ -270,9 +301,8 @@ function stopAuto(byUser) {
   if (!auto?.active) { document.body.classList.remove('auto'); return; }
   auto.stop(); sound.set(null);
   document.body.classList.remove('auto');
-  controls.enabled = true; controls.update();
-  if (!byUser) flyTo(VIEWS[0]);   // finished: step back to see the whole car
-  if (byUser) { toast('已停止自动洗车，可以接着手动洗'); select(current ? Object.keys(LOADOUTS).find((k) => LOADOUTS[k] === current) : 'iron'); }
+  crew.forEach((h) => showHand(h, false)); showHand(me, true);
+  if (byUser) toast('已停止自动洗车，可以接着手动洗');
 }
 function updateAutoBar() {
   if (!auto?.active) return;
@@ -349,12 +379,12 @@ window.addEventListener('resize', resize); resize();
 // ---------- helpers ----------
 const V = () => new THREE.Vector3();
 const tmp = { a: V(), b: V(), c: V(), d: V(), e: V(), m: new THREE.Matrix4(), q: new THREE.Quaternion() };
-const aim = V().set(0, 0.8, 0), aimN = V().set(0, 1, 0), nozzle = V(), jetDir = V(), fanU = V(), fanW = V(), camRight = V(), camUp = V(), pose = V(), blowDir = V();
-const stroke = { has: false, p: V(), dir: V(), speed: 0 };
-let poseInit = false;
+// the hand being worked right now: these name its own vectors (see bind)
+let H, aim, aimN, nozzle, jetDir, fanU, fanW, camRight, camUp, pose, blowDir, stroke;
+function bind(h) { H = h; ({ aim, aimN, nozzle, jetDir, fanU, fanW, right: camRight, up: camUp, pose, blowDir, stroke } = h); }
 const rnd = (s) => (Math.random() - 0.5) * 2 * s;
 const WATER = { r: 0.86, g: 0.93, b: 1 };
-let jetOn = 0, jetSheetOn = 0;   // set by the pressure washer each frame it is firing / hitting the car
+let jetOn = 0;   // set by the pressure washer each frame it is hitting the car
 
 // what falls off the car lands a moment later, where the drop actually hits the ground
 const landing = [];
@@ -443,8 +473,7 @@ function castNozzle(dir, far) {
 // ---------- sprays ----------
 // The pressure washer's fan as one continuous sheet: glassy where it leaves the nozzle, tearing into white
 // streaks as it opens out. It ends exactly where each part of the blade lands.
-const JET_RAYS = 9;
-const jetSheet = (() => {
+function makeJetSheet() {
   const g = new THREE.PlaneGeometry(1, 1, JET_RAYS - 1, 14);
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
@@ -475,31 +504,30 @@ const jetSheet = (() => {
         gl_FragColor = vec4(c, a);
       }`,
   });
-  const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 9; m.visible = false; scene.add(m);
+  const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 9; m.visible = false;
   return m;
-})();
-const jetHits = Array.from({ length: JET_RAYS }, () => ({ p: V(), n: V(), on: 0 }));   // on: 0 nothing, 1 car, 2 floor
+}
 
 function fireWater(L, dt, dist) {
-  const HALF = 0.2, v = tmp.b, p = tmp.c, U = jetSheet.material.uniforms;
+  const HALF = 0.2, v = tmp.b, p = tmp.c, U = H.sheet.material.uniforms, jetHits = H.hits;
   // the wash footprint is the fan itself: a narrow blade of water. Every part of it is traced to where it lands.
   let first = -1, last = -1;
   for (let k = 0; k < JET_RAYS; k++) {
-    const th = (k / (JET_RAYS - 1) - 0.5) * 2 * HALF, H = jetHits[k];
+    const th = (k / (JET_RAYS - 1) - 0.5) * 2 * HALF, J = jetHits[k];
     v.copy(jetDir).multiplyScalar(Math.cos(th)).addScaledVector(fanU, Math.sin(th));
     const h = castNozzle(v, 2.6);
     if (h) {
-      H.on = 1; H.p.copy(h.point); H.n.copy(h.face.normal); if (H.n.dot(v) > 0) H.n.negate();
+      J.on = 1; J.p.copy(h.point); J.n.copy(h.face.normal); if (J.n.dot(v) > 0) J.n.negate();
       wash.apply(h.point, L.radius, L.mode, L.rate * dt * 0.6);
       if (first < 0) first = k; last = k;
-    } else if (tmp.e.y === 0) { H.on = 2; H.p.copy(tmp.e); H.n.set(0, 1, 0); floor.deposit(tmp.e.x, tmp.e.z, 2, 35, 3); }
-    else H.on = 0;
-    U.uLen.value[k] = H.on ? H.p.distanceTo(nozzle) : 2.6;
+    } else if (tmp.e.y === 0) { J.on = 2; J.p.copy(tmp.e); J.n.set(0, 1, 0); floor.deposit(tmp.e.x, tmp.e.z, 2, 35, 3); }
+    else J.on = 0;
+    U.uLen.value[k] = J.on ? J.p.distanceTo(nozzle) : 2.6;
   }
   U.uNozzle.value.copy(nozzle); U.uDir.value.copy(jetDir); U.uFanU.value.copy(fanU); U.uHalf.value = HALF;
-  jetSheetOn = 1;
+  H.sheetOn = 1;
   // where the fan lands on the car, for the froth the paint shader draws there
-  if (first >= 0) { washUniforms.uJetA.value.copy(jetHits[first].p); washUniforms.uJetB.value.copy(jetHits[last].p); jetOn = 1; }
+  if (first >= 0 && !jetOn) { washUniforms.uJetA.value.copy(jetHits[first].p); washUniforms.uJetB.value.copy(jetHits[last].p); jetOn = 1; }
   // needles of water riding in the sheet, so it still reads when seen edge-on
   for (let i = 0; i < 40; i++) {
     const th = rnd(HALF), sp = 26 + Math.random() * 7, k = Math.round((th / HALF * 0.5 + 0.5) * (JET_RAYS - 1));
@@ -517,32 +545,32 @@ function fireWater(L, dt, dist) {
   // what happens where it lands, at each point along the blade
   const tw = tmp.a;
   for (let k = 0; k < JET_RAYS; k++) {
-    const H = jetHits[k]; if (!H.on) continue;
-    const N = H.n;
+    const J = jetHits[k]; if (!J.on) continue;
+    const N = J.n;
     // the way the water escapes: across the blade, along the surface
     tw.copy(fanW).addScaledVector(N, -fanW.dot(N)); if (tw.lengthSq() < 1e-4) tw.copy(fanU); tw.normalize();
     // a hard white line of shattered water hugging the panel
     for (let i = 0; i < 2; i++) {
-      p.copy(H.p).addScaledVector(fanU, rnd(0.015)).addScaledVector(N, 0.006);
+      p.copy(J.p).addScaledVector(fanU, rnd(0.015)).addScaledVector(N, 0.006);
       v.copy(N).multiplyScalar(0.3 + Math.random() * 0.9).addScaledVector(tw, rnd(1.6));
       particles.emit(p, v, { r: 0.97, g: 0.985, b: 1, a: 0.13 + Math.random() * 0.09, size: 0.01 + Math.random() * 0.012, grow: 0.3, soft: 0.9, life: 0.07 + Math.random() * 0.09, gravity: 0, drag: 6 });
     }
     // two thin sheets skating away over the surface, breaking into drops that arc and fall
     for (let i = 0; i < 3; i++) {
       const side = Math.random() < 0.5 ? -1 : 1, sp = 1.2 + Math.random() * 3.2;
-      p.copy(H.p).addScaledVector(N, 0.004);
+      p.copy(J.p).addScaledVector(N, 0.004);
       v.copy(tw).multiplyScalar(side * sp).addScaledVector(fanU, rnd(1.2)).addScaledVector(N, 0.1 + Math.random() * Math.random() * 1.6);
       particles.emit(p, v, { ...WATER, a: 0.25 + Math.random() * 0.25, size: 0.0008 + Math.random() * 0.0014, stretch: 0.004, life: 0.08 + Math.random() * 0.2, gravity: 9.8, drag: 1.5 });
     }
     // heavier drops thrown clear, back towards the gun
     if (Math.random() < 0.22) {
-      p.copy(H.p).addScaledVector(N, 0.01);
+      p.copy(J.p).addScaledVector(N, 0.01);
       v.copy(N).multiplyScalar(1 + Math.random() * 2.5).addScaledVector(tw, rnd(2.5)).addScaledVector(fanU, rnd(1.5));
       particles.emit(p, v, { ...WATER, a: 0.45, size: 0.0012 + Math.random() * 0.002, stretch: 0.003, life: 0.3 + Math.random() * 0.4, gravity: 9.8, drag: 0.4 });
     }
     // the fine rebound mist that rolls off and hangs for a moment
     if (Math.random() < 0.3) {
-      p.copy(H.p).addScaledVector(N, 0.03);
+      p.copy(J.p).addScaledVector(N, 0.03);
       v.copy(N).multiplyScalar(0.4 + Math.random() * 1.2).add(tmp.d.set(rnd(1.0), rnd(0.7) + 0.3, rnd(1.0)));
       particles.emit(p, v, { r: 0.93, g: 0.96, b: 1, a: 0.016 + Math.random() * 0.016, size: 0.04 + Math.random() * 0.05, grow: 0.22, soft: 1, life: 0.6 + Math.random() * 0.7, gravity: -0.1, drag: 2.6 });
     }
@@ -550,7 +578,7 @@ function fireWater(L, dt, dist) {
 }
 
 function fireFoam(L, dt, dist, hasSurface) {
-  const HALF = 0.19, v = tmp.b, p = tmp.c;
+  const HALF = 0.19, v = tmp.b, p = tmp.c, crowd = H === me ? 1 : 0.5;   // two lances at once: each throws a bit less
   for (let k = 0; k < 4; k++) {
     v.copy(jetDir).addScaledVector(fanU, k ? rnd(HALF) : 0).addScaledVector(fanW, k ? rnd(HALF) : 0).normalize();
     const h = castNozzle(v, 3);
@@ -558,13 +586,13 @@ function fireFoam(L, dt, dist, hasSurface) {
     else if (tmp.e.y === 0) floor.deposit(tmp.e.x, tmp.e.z, 1, 7, 4);
   }
   // the lance throws a fan of fine wet lather: lots of small flecks inside a soft white haze
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 90 * crowd; i++) {
     const sp = 9 + Math.random() * 4;
     v.copy(jetDir).addScaledVector(fanU, rnd(HALF)).addScaledVector(fanW, rnd(HALF)).normalize().multiplyScalar(sp);
     p.copy(nozzle).addScaledVector(v, Math.random() * dt);
     particles.emit(p, v, { r: 0.97, g: 0.96, b: 0.94, a: 0.55, size: 0.0025 + Math.random() * 0.005, soft: 0.4, stretch: 0.004, life: dist / sp * 1.05, gravity: 4, grow: 0.02 });
   }
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 16 * crowd; i++) {
     const sp = 8 + Math.random() * 3, t = Math.random();
     v.copy(jetDir).addScaledVector(fanU, rnd(HALF)).addScaledVector(fanW, rnd(HALF)).normalize().multiplyScalar(sp);
     p.copy(nozzle).addScaledVector(v, t * dist / sp);
@@ -606,7 +634,7 @@ function fireAir(L, dt, dist, hit) {
   // air lands and runs along the panel
   blowDir.copy(jetDir).addScaledVector(aimN, -jetDir.dot(aimN));
   const along = blowDir.length(); if (along > 1e-3) blowDir.multiplyScalar(1 / along); else blowDir.set(0, 0, 0);
-  air.on = true; air.aim.copy(hit.point); air.dir.copy(blowDir).multiplyScalar(Math.min(1, along * 1.6));
+  H.air.on = true; H.air.aim.copy(hit.point); H.air.dir.copy(blowDir).multiplyScalar(Math.min(1, along * 1.6));
   // water under the air breaks loose as beads before the film itself is stripped
   for (let k = 0; k < 26; k++) {
     const r = L.radius * Math.sqrt(Math.random()), th = Math.random() * 6.283;
@@ -620,32 +648,37 @@ function fireAir(L, dt, dist, hit) {
 }
 
 // ---------- tool use ----------
-function updateTool(dt, t) {
-  if (!current || !car) return;
-  const L = current;
-  const driven = auto?.active;
-  const hit = driven ? auto.hit : castCar();
+// One hand using its tool for a frame. `hit` is the spot on the car it is aimed at (null: nothing). The player's
+// hand is held from the camera; a crew member's from where they stand (h.eye).
+function useTool(h, dt, t, hit, using, player) {
+  const L = h.current; if (!L) return;
+  bind(h);
   const ray = raycaster.ray;
   let hasSurface = !!hit;
-  if (hit) { aim.copy(hit.point); aimN.copy(hit.face.normal); if (!driven && aimN.dot(ray.direction) > 0) aimN.negate(); }
+  if (hit) { aim.copy(hit.point); aimN.copy(hit.face.normal); if (player && aimN.dot(ray.direction) > 0) aimN.negate(); }
   else {
     let d = 2.2; aimN.set(0, 1, 0);
     if (ray.direction.y < -0.02) { const fd = -ray.origin.y / ray.direction.y; if (fd < 9) { d = fd; hasSurface = true; } }
     aim.copy(ray.origin).addScaledVector(ray.direction, d);
   }
-  const canUse = !state.finished || state.admire;
-  const using = driven ? auto.using : state.using && canUse;
-  camRight.set(1, 0, 0).applyQuaternion(camera.quaternion); camUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
-  state.pumpCool -= dt;
+  if (player) { h.eye.copy(camera.position); camRight.set(1, 0, 0).applyQuaternion(camera.quaternion); camUp.set(0, 1, 0).applyQuaternion(camera.quaternion); }
+  else {
+    // looking at the work from where they stand
+    tmp.a.copy(aim).sub(h.eye).normalize();
+    camRight.crossVectors(tmp.a, UP); if (camRight.lengthSq() < 1e-4) camRight.set(1, 0, 0); camRight.normalize();
+    camUp.crossVectors(camRight, tmp.a).normalize();
+  }
+  h.pumpCool -= dt;
+  h.sound = null;
 
   if (L.type === 'spray') {
-    const m = models[L.model];
-    // hover the tool just off the surface, on the camera's side of it
-    const toCam = tmp.a.copy(camera.position).sub(aim); const d = toCam.length(); toCam.multiplyScalar(1 / d);
-    const s = Math.min(L.standoff, Math.max(0.1, d - L.reach - 0.45));
-    const kick = state.pump > 0 ? 0.018 : using && !L.pump ? Math.sin(t * 70) * 0.003 : 0;
+    const m = modelOf(h, L.model);
+    // hover the tool just off the surface, on the holder's side of it
+    const toCam = tmp.a.copy(h.eye).sub(aim); const d = toCam.length(); toCam.multiplyScalar(1 / d);
+    const s = Math.min(L.standoff, Math.max(0.1, d - L.reach - (player ? 0.45 : 0.25)));
+    const kick = h.pump > 0 ? 0.018 : using && !L.pump ? Math.sin(t * 70) * 0.003 : 0;
     pose.copy(aim).addScaledVector(toCam, s + L.reach + kick).addScaledVector(camRight, L.side).addScaledVector(camUp, -L.drop);
-    if (!poseInit) { m.position.copy(pose); poseInit = true; } else m.position.lerp(pose, 1 - Math.exp(-dt * 22));
+    if (!h.poseInit) { m.position.copy(pose); h.poseInit = true; } else m.position.lerp(pose, 1 - Math.exp(-dt * 22));
     m.up.copy(camUp); m.lookAt(aim); m.updateWorldMatrix(true, true);
     m.userData.nozzle.getWorldPosition(nozzle);
     jetDir.copy(aim).sub(nozzle); const dist = jetDir.length(); jetDir.multiplyScalar(1 / dist);
@@ -653,21 +686,21 @@ function updateTool(dt, t) {
     fanW.crossVectors(jetDir, fanU);
 
     if (L.pump) {
-      if (state.pump > 0) {
-        const f = Math.min(dt, state.pump) / 0.13; state.pump -= dt;
+      if (h.pump > 0) {
+        const f = Math.min(dt, h.pump) / 0.13; h.pump -= dt;
         firePump(L, f);
-        if (state.pumpFresh && hit) { wash.apply(hit.point, L.radius, L.mode, L.dose); state.pumpFresh = false; }
+        if (h.pumpFresh && hit) { wash.apply(hit.point, L.radius, L.mode, L.dose); h.pumpFresh = false; }
       }
     } else if (using) {
       if (L.fx === 'water') fireWater(L, dt, dist);
       else if (L.fx === 'foam') fireFoam(L, dt, dist, hasSurface);
       else fireAir(L, dt, dist, hit);
-      sound.set(L.sound, 1);
-    } else sound.set(null);
+      h.sound = L.sound; h.level = 1;
+    }
   } else {
-    const m = models[L.model];
+    const m = modelOf(h, L.model);
     if (hit) {
-      // seat the tool on the surface: +Y along the normal, handle towards the bottom of the screen
+      // seat the tool on the surface: +Y along the normal, handle towards the holder
       const y = aimN, z = tmp.b.copy(camUp);
       z.addScaledVector(y, -z.dot(y)); if (z.lengthSq() < 1e-4) z.copy(camRight); z.normalize();
       const x = tmp.c.crossVectors(y, z);
@@ -680,19 +713,23 @@ function updateTool(dt, t) {
       if (using) {
         const k = THREE.MathUtils.clamp(stroke.speed / 0.45, 0.12, 1.6);
         wash.apply(hit.point, L.radius, L.mode, L.rate * dt * k, stroke.speed > 0.03 ? stroke.dir : null);
-        sound.set(L.sound, Math.min(1.3, 0.25 + k));
+        h.sound = L.sound; h.level = Math.min(1.3, 0.25 + k);
         if ((L.mode === MODE.MITT || L.mode === MODE.TBRUSH) && stroke.speed > 0.15 && Math.random() < 0.6) {
           const v = tmp.d.copy(stroke.dir).multiplyScalar(0.6).add(tmp.e.set(rnd(0.5), 0.2 + Math.random() * 0.5, rnd(0.5)));
           particles.emit(hit.point, v, { r: 1, g: 1, b: 1, a: 0.6, size: 0.008 + Math.random() * 0.012, soft: 0.3, life: 0.45, gravity: 5 });
         }
-      } else sound.set(null);
+      }
     } else {
       stroke.has = false;
       m.position.copy(ray.origin).addScaledVector(ray.direction, 1.1);
       m.quaternion.copy(camera.quaternion).multiply(tmp.q.setFromAxisAngle(tmp.a.set(1, 0, 0), 1.1));
-      sound.set(null);
     }
   }
+}
+
+function updatePlayer(dt, t) {
+  if (!current || !car) return;
+  useTool(me, dt, t, castCar(), state.using && (!state.finished || state.admire), true);
   // feedback for the two classic mistakes
   const F = wash.flags;
   if (F.mittNoFoam > 60) { toast('这里没有泡沫 —— 先用 PA 壶打正洗泡沫，干擦会划伤车漆'); F.mittNoFoam = 0; }
@@ -738,7 +775,6 @@ function moveCamera(dt) {
     if ((cine.idle += dt) > 2.5) document.body.classList.add('cine-idle');
     return;
   }
-  if (auto?.active) { auto.driveCamera(dt, camera, controls); camera.updateMatrixWorld(); return; }
   stepFly(dt);
   const f = (keys.has('w') ? 1 : 0) - (keys.has('s') ? 1 : 0), r = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0);
   if (f || r) {
@@ -759,12 +795,18 @@ function frame() {
   washUniforms.uTime.value = t; floor.uniforms.uTime.value = t;
   if (wash) {
     state.dripBudget = 14;
-    air.on = false; jetOn = 0; jetSheetOn = 0;
-    if (auto?.active) { auto.update(dt); if (state.finished || !auto.active) stopAuto(); }
-    if (!showcase.active) updateTool(dt, t);
-    { const U = jetSheet.material.uniforms; U.uTime.value = t; U.uOn.value += (jetSheetOn - U.uOn.value) * (1 - Math.exp(-dt * 25)); jetSheet.visible = U.uOn.value > 0.01; }
+    jetOn = 0;
+    for (const h of hands) { h.sheetOn = 0; h.air.on = false; h.sound = null; }
+    if (!showcase.active) {
+      if (auto?.active) { auto.update(dt, (h, hit, using) => useTool(h, dt, t, hit, using, false)); if (state.finished || !auto.active) stopAuto(); }
+      else updatePlayer(dt, t);
+      // one loop for the whole bay: the loudest tool in use
+      const lead = hands.find((h) => h.sound);
+      sound.set(lead ? lead.sound : null, lead ? lead.level : 1);
+    }
+    for (const h of hands) { const U = h.sheet.material.uniforms; U.uTime.value = t; U.uOn.value += (h.sheetOn - U.uOn.value) * (1 - Math.exp(-dt * 25)); h.sheet.visible = U.uOn.value > 0.01 && h.rig.visible; }
     washUniforms.uJet.value += (jetOn - washUniforms.uJet.value) * (1 - Math.exp(-dt * (jetOn ? 30 : 9)));
-    beads.update(dt, air.on ? air : null);
+    { const airs = hands.filter((h) => h.air.on).map((h) => h.air); beads.update(dt, airs.length ? airs : null); }
     wash.update(dt); wash.upload();
     updateUI(dt);
   }
@@ -796,7 +838,7 @@ async function boot() {
   scene.add(car.car, car.collider);
   wash = new WashState(car, onDrip);
   bar.style.width = '92%';
-  bakeEnvironment(renderer, scene, [car.car, rig, contact, particles.mesh, drips.mesh, jetSheet]);
+  bakeEnvironment(renderer, scene, [car.car, rig, contact, particles.mesh, drips.mesh, sheets]);
   beads = new Beads(scene, car.collider, {
     // off the edge of a panel: flung away as spray and gone; into a gap: it just drains
     onLeave(p, v, n, gap) {
@@ -808,9 +850,20 @@ async function boot() {
   });
   select('iron');
   auto = new AutoWash({
-    wash, car, select,
-    pump: () => { state.pump = 0.13; state.pumpFresh = true; sound.pulse('mist', 0.2); },
+    wash, car, crew, setTool,
+    pump: (h) => { h.pump = 0.13; h.pumpFresh = true; sound.pulse('mist', 0.12); },
   });
+  // Build every helper's tools now and compile their shaders while the loading screen is up, so the first time
+  // the crew picks up the foam lance mid-wash does not stall a frame.
+  {
+    const shown = [];
+    for (const h of crew) {
+      for (const k of Object.keys(MAKERS)) modelOf(h, k);
+      for (const g of [h.rig, h.contact, h.sheet]) g.traverse((o) => { if (!o.visible) { o.visible = true; shown.push(o); } });
+    }
+    renderer.compile(scene, camera);
+    for (const o of shown) o.visible = false;
+  }
   bar.style.width = '100%';
   $('#loading').classList.add('gone');
   // a small snapshot for the garage card, taken right after a real frame has been drawn

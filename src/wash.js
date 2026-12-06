@@ -50,7 +50,7 @@ export class WashState {
     this.wheels = carInfo.wheels;
     this.onDrip = onDrip || (() => {});
     this.dirty = true; this.acc = 0; this.stepN = 0; this.seed = 12345;
-    this.scratch = 0; this.react = 1;
+    this.scratch = 0;
     this.flags = { mittNoFoam: 0, dressBlocked: 0 };
     this.scan(carInfo);
     this.reset();
@@ -197,7 +197,8 @@ export class WashState {
   }
 
   // dir (optional): world-space stroke / airflow direction along the surface, used to push fluid around
-  apply(p, radius, mode, strength, dir) {
+  // skip (optional): a KIND left alone
+  apply(p, radius, mode, strength, dir, skip = -1) {
     const D = this.data, E = this.data2, K = this.kind, S = this.shell, F = this.flags;
     const push = dir ? Math.round(dir.x * 2) + this.nx * (Math.round(dir.y * 2) + this.ny * Math.round(dir.z * 2)) : 0;
     const bx = dir ? dir.x * 0.8 : 0, by = dir ? dir.y * 0.8 : 0, bz = dir ? dir.z * 0.8 : 0;
@@ -215,6 +216,7 @@ export class WashState {
           if (d2 > r2) continue;
           const f = 1 - d2 / r2, a = f * strength * 255;
           const vi = this.idx(x, y, z), i = vi * 4, k = K[vi], sh = S[vi];
+          if (k === skip) continue;
           switch (mode) {
             case MODE.WATER: {
               if (sh) { D[i + 2] = Math.max(D[i + 2], f * 380); D[i + 1] -= a * 3.5; E[i] -= a * 3; }
@@ -369,7 +371,7 @@ export class WashState {
       // iron remover: reacts with brake dust on the rim, turns deep red and runs
       const L = E[j];
       if (L > 0) {
-        if (K[i] === KIND.RIM && L > 25 && D[j] > 28) { if (rnd < 0.34) E[j + 1] += this.react; if (rnd > 0.72) D[j] -= this.react; }
+        if (K[i] === KIND.RIM && L > 25 && D[j] > 28) { if (rnd < 0.34) E[j + 1] += 1; if (rnd > 0.72) D[j] -= 1; }
         if (L > 55 && t !== STAY) {
           const m = ((L - 55) * 0.07 * r + rnd) | 0;
           if (m > 0) {
