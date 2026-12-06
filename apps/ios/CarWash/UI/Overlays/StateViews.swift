@@ -87,12 +87,22 @@ struct ShowcaseOverlay: View {
 
     var body: some View {
         ZStack {
-            VStack(spacing: 0) {
-                Color.black.frame(height: barHeight)
-                Spacer(minLength: 0)
-                Color.black.frame(height: barHeight)
+            // Letterbox bars plus a full-screen tap catcher that wakes the pill. Both are decoration for
+            // VoiceOver: keeping the tap gesture here (not on the ZStack) stops the whole screen from
+            // becoming one accessibility element that swallows the exit pill.
+            ZStack {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture { model.wakeShowcase() }
+                VStack(spacing: 0) {
+                    Color.black.frame(height: barHeight)
+                    Spacer(minLength: 0)
+                    Color.black.frame(height: barHeight)
+                }
+                .allowsHitTesting(false)
             }
             .ignoresSafeArea()
+            .accessibilityHidden(true)
 
             VStack {
                 HStack {
@@ -108,10 +118,21 @@ struct ShowcaseOverlay: View {
                         .padding(.horizontal, 14)
                         .frame(height: 36)
                         .panel(radius: 18)
+                        // Dim the drawing only: the hit shape below stays opaque, so a touch on the dimmed
+                        // pill still exits instead of falling through to the wake catcher behind it.
+                        .opacity(model.showcaseIdle ? 0.18 : 1)
+                        .animation(.easeInOut(duration: 0.3), value: model.showcaseIdle)
+                        .background {
+                            RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.black.opacity(0.001))
+                        }
+                        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                     }
                     .buttonStyle(.plain)
-                    .opacity(model.showcaseIdle ? 0.18 : 1)
-                    .animation(.easeInOut(duration: 0.3), value: model.showcaseIdle)
+                    .fixedSize()
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text("退出欣赏"))
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { model.exitShowcase() }
                     .accessibilityIdentifier("exit-showcase")
                 }
                 .padding(.trailing, 20)
@@ -123,10 +144,8 @@ struct ShowcaseOverlay: View {
         .onAppear {
             model.wakeShowcase()
         }
-        .onTapGesture {
-            model.wakeShowcase()
-        }
         .transition(reduceMotion ? .opacity : .opacity)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("showcase")
     }
 }
