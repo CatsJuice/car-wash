@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Showcase } from './showcase.js';
+import { makeTowelCloth } from './cloth.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -231,6 +232,9 @@ let car = null, wash = null, current = null, beads = null;
 const state = { using: false, startTime: 0, elapsed: 0, finished: false, admire: false, down: null, pump: 0, pumpCool: 0, dripBudget: 0 };
 const ndc = new THREE.Vector2(0, 0);
 const raycaster = new THREE.Raycaster(); raycaster.firstHitOnly = true;
+// the towel feels for the paint under each part of it
+const clothRay = new THREE.Raycaster(); clothRay.firstHitOnly = true;
+const castCloth = (o, d, far) => { clothRay.set(o, d); clothRay.far = far; return car ? clothRay.intersectObject(car.collider, false)[0] || null : null; };
 const keys = new Set();
 
 // Held tools live in the world: spray tools hover close to what they are aimed at, contact tools sit on the surface.
@@ -240,7 +244,7 @@ const contact = new THREE.Group(); scene.add(contact);
 const sheets = new THREE.Group(); scene.add(sheets);
 const MAKERS = {
   gun: () => P.makeGun(), bIron: () => P.makeBottle('iron'), bTire: () => P.makeBottle('tire'), blower: () => P.makeBlower(),
-  mitt: () => P.makeMitt(), towel: () => P.makeTowel(), tbrush: () => P.makeTireBrush(), wax: () => P.makeWaxBrush(),
+  mitt: () => P.makeMitt(), towel: () => makeTowelCloth(), tbrush: () => P.makeTireBrush(), wax: () => P.makeWaxBrush(),
 };
 const SPRAYERS = ['gun', 'bIron', 'bTire', 'blower'];
 const JET_RAYS = 9;
@@ -317,7 +321,11 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Control' || e.key === 'Alt') { if (!e.repeat) modTap = e.key; if (e.key === 'Alt') e.preventDefault(); return; }
   modTap = null;
   if (!$('#garage')?.classList.contains('hidden') || e.target.closest?.('input, textarea')) return;
-  if (showcase.active) { if (e.key === 'Escape' || e.key.toLowerCase() === 'p') exitShowcase(); return; }
+  if (showcase.active) {
+    if (e.key === 'Escape' || e.key.toLowerCase() === 'p') exitShowcase();
+    else if (e.key.toLowerCase() === 'o' && !e.ctrlKey && !e.metaKey && !e.altKey) auto?.active ? stopAuto() : startAuto();
+    return;
+  }
   if (auto?.active && (e.key === 'Escape' || e.key.toLowerCase() === 'o')) { stopAuto(true); return; }
   if (e.key.toLowerCase() === 'o' && !e.ctrlKey && !e.metaKey && !e.altKey) { startAuto(); return; }
   if (e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey && !e.altKey) { enterShowcase(); return; }
@@ -341,7 +349,7 @@ function toggleHud() {
 // a crew of helpers works the car together: four on the wheels at once, two down the sides. The camera stays yours.
 let auto = null;
 function startAuto() {
-  if (!auto || auto.active || showcase.active || !$('#loading').classList.contains('gone')) return;
+  if (!auto || auto.active || !$('#loading').classList.contains('gone')) return;
   if (state.finished) restart();
   state.using = false; state.auto = true;
   if (!state.startTime) state.startTime = performance.now();
@@ -355,7 +363,7 @@ function stopAuto(byUser) {
   if (!auto?.active) { document.body.classList.remove('auto'); return; }
   auto.stop(); sound.hush();
   document.body.classList.remove('auto');
-  crew.forEach((h) => showHand(h, false)); showHand(me, true);
+  crew.forEach((h) => showHand(h, false)); showHand(me, !showcase.active);
   if (byUser) toast('已停止自动洗车，可以接着手动洗');
 }
 function updateAutoBar() {
@@ -370,21 +378,22 @@ $('#auto-stop').onclick = (e) => { stopAuto(true); e.currentTarget.blur(); };
 // ---------- showcase mode ----------
 const showcase = new Showcase({ camera, room: ROOM, getCar: () => car });
 const cine = { saved: null, idle: 0 };
+// showcase only hides the HUD and flies the camera; an auto wash keeps going underneath it
 function enterShowcase() {
-  if (auto?.active) stopAuto(true);
   if (showcase.active || !car || !$('#loading').classList.contains('gone')) return;
   stopFly(); keys.clear();
   cine.saved = { pos: camera.position.toArray(), target: controls.target.toArray() };
   if (!showcase.start($('#cine-fade'))) return;
-  state.using = false; controls.enabled = false; sound.hush();
-  rig.visible = contact.visible = false;
+  state.using = false; controls.enabled = false;
+  if (!auto?.active) sound.hush();
+  showHand(me, false);
   document.body.classList.add('cinema'); cineWake();
 }
 function exitShowcase() {
   if (!showcase.active) return;
   showcase.stop();
   document.body.classList.remove('cinema', 'cine-idle');
-  rig.visible = contact.visible = true; controls.enabled = true;
+  showHand(me, !auto?.active); controls.enabled = true;
   camera.up.set(0, 1, 0); camera.fov = 42; camera.updateProjectionMatrix();
   controls.target.copy(showcase.target); controls.update();
   if (cine.saved) flyTo(cine.saved);
@@ -762,6 +771,7 @@ function useTool(h, dt, t, hit, using, player) {
       const x = tmp.c.crossVectors(y, z);
       tmp.m.makeBasis(x, y, z); m.quaternion.setFromRotationMatrix(tmp.m);
       m.position.copy(hit.point).addScaledVector(y, 0.004);
+      m.userData.cloth?.update(dt, hit.point, x, y, z, true, castCloth);
       // rubbing only works when the hand actually moves
       if (stroke.has) { stroke.dir.copy(hit.point).sub(stroke.p); const l = stroke.dir.length(); stroke.speed = l / Math.max(dt, 1e-3); if (l > 1e-4) stroke.dir.multiplyScalar(1 / l); }
       else stroke.speed = 0;
@@ -779,6 +789,8 @@ function useTool(h, dt, t, hit, using, player) {
       stroke.has = false;
       m.position.copy(ray.origin).addScaledVector(ray.direction, 1.1);
       m.quaternion.copy(camera.quaternion).multiply(tmp.q.setFromAxisAngle(tmp.a.set(1, 0, 0), 1.1));
+      // lifted off the paint, the towel just hangs from the hand
+      if (m.userData.cloth) m.userData.cloth.update(dt, m.position, camRight, camUp, tmp.d.set(0, 0, 1).applyQuaternion(camera.quaternion), false, castCloth);
     }
   }
 }
@@ -854,9 +866,9 @@ function frame() {
     state.dripBudget = 14;
     jetOn = 0;
     for (const h of hands) { h.sheetOn = 0; h.air.on = false; h.sound = null; }
-    if (!showcase.active) {
-      if (auto?.active) { auto.update(dt, (h, hit, using) => useTool(h, dt, t, hit, using, false)); if (state.finished || !auto.active) stopAuto(); }
-      else updatePlayer(dt, t);
+    if (auto?.active) { auto.update(dt, (h, hit, using) => useTool(h, dt, t, hit, using, false)); if (state.finished || !auto.active) stopAuto(); }
+    else if (!showcase.active) updatePlayer(dt, t);
+    if (auto?.active || !showcase.active) {
       // each hand is heard on its own: the player's at the ears, a helper's from where their tool is working
       for (const h of hands) {
         const v = sound.voice(h, h !== me); if (!v) break;

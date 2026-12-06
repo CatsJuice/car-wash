@@ -275,22 +275,6 @@ export function makeMitt(color = 0x9bd62a) {
   return g;
 }
 
-export function makeTowel(w = 0.62, d = 0.42) {
-  const g = new THREE.Group();
-  const geo = new THREE.PlaneGeometry(w, d, 24, 16); geo.rotateX(-Math.PI / 2);
-  const p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setY(i, 0.016 + Math.sin(p.getX(i) * 14) * 0.004 + Math.cos(p.getZ(i) * 17) * 0.004);
-  geo.computeVertexNormals();
-  const tx = fuzzTexture('#7d848c', ['#9aa1a9', '#666c74', '#b4bac0']); tx.repeat.set(9, 6);
-  const top = new THREE.Mesh(geo, M({ map: tx, bumpMap: tx, bumpScale: 2, roughness: 1, side: THREE.DoubleSide })); g.add(top);
-  const edge = new THREE.Mesh(new THREE.BoxGeometry(w + 0.012, 0.005, d + 0.012), M({ color: 0xf07a1c, roughness: 0.9 })); edge.position.y = 0.0035; g.add(edge);
-  const bm = M({ color: 0xf07a1c, roughness: 0.95 });
-  for (const [bw, bd, bx, bz] of [[w + 0.014, 0.014, 0, d / 2], [w + 0.014, 0.014, 0, -d / 2], [0.014, d + 0.014, w / 2, 0], [0.014, d + 0.014, -w / 2, 0]]) { const b = new THREE.Mesh(new RoundedBoxGeometry(bw, 0.012, bd, 2, 0.005), bm); b.position.set(bx, 0.015, bz); g.add(b); }
-  const tg = new THREE.Mesh(new THREE.PlaneGeometry(0.03, 0.045), M({ color: 0x111214, roughness: 0.7, side: THREE.DoubleSide })); tg.rotation.x = -Math.PI / 2; tg.position.set(w / 2 - 0.05, 0.022, d / 2 + 0.02); g.add(tg);
-  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  return g;
-}
-
 function bristles(w, l, h, color, n) {
   const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0022, 0.003, h, 4), M({ color, roughness: 0.8 }), n);
   const d = new THREE.Object3D();

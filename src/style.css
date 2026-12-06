@@ -119,7 +119,7 @@ button.danger:hover { background: rgba(214, 70, 60, 0.35); }
 /* HUD toggle and showcase mode */
 #steps, #hint, #views, #toolbar, #help { transition: opacity 0.3s; }
 body.hud-off :is(#steps, #hint, #views, #toolbar, #help),
-body.cinema :is(#steps, #hint, #views, #toolbar, #help, #toast, #result) { opacity: 0 !important; pointer-events: none !important; }
+body.cinema :is(#steps, #hint, #views, #toolbar, #help, #toast, #result, #auto) { opacity: 0 !important; pointer-events: none !important; }
 #views .cine-btn { color: var(--accent); }
 #cine { position: fixed; inset: 0; pointer-events: none; z-index: 6; }
 #cine .bar-t, #cine .bar-b { position: absolute; left: 0; right: 0; height: 0; background: #000; transition: height 1.1s cubic-bezier(0.2, 0.7, 0.2, 1); }
