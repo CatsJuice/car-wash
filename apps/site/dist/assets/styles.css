@@ -1,0 +1,62 @@
+/* Foamwork — the wash bay at night: graphite walls, one sage light. */
+:root {
+  --bay: #0E1110;
+  --panel: #161A19;
+  --text: #EEF1F4;
+  --muted: #98A1AB;
+  --rule: rgba(255, 255, 255, .10);
+  --accent: #8FB39C;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bay);
+  color: var(--text);
+  font: 17px/1.65 -apple-system, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+}
+main, footer { width: min(100% - 40px, 980px); margin: 0 auto; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+h1, h2, h3 { line-height: 1.2; margin: 0; }
+p { margin: 0; }
+
+/* Landing */
+.hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; padding: 72px 0 56px; }
+.name { font-size: .95rem; font-weight: 600; color: var(--muted); letter-spacing: .14em; margin-bottom: 18px; }
+.hero h1 { font-size: clamp(2.3rem, 6vw, 3.6rem); font-weight: 760; letter-spacing: -.025em; margin-bottom: 20px; }
+.hero .sub { color: var(--muted); font-size: 1.1rem; max-width: 30em; }
+.hero img { display: block; width: 100%; height: auto; border-radius: 22%; box-shadow: 0 0 0 1px var(--rule), 0 30px 80px -30px rgba(143, 179, 156, .45); }
+.steps { list-style: none; margin: 0 0 56px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.steps li { padding: 6px 14px; border: 1px solid var(--rule); border-radius: 999px; font-size: .92rem; color: var(--muted); }
+.steps li:first-child { color: var(--text); }
+.highlights { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 32px 40px; margin-bottom: 64px; }
+.highlights h2 { font-size: 1.05rem; font-weight: 650; margin-bottom: 6px; }
+.highlights p { color: var(--muted); font-size: .95rem; }
+.download { font-weight: 600; margin-bottom: 72px; }
+
+/* Text pages */
+.doc { max-width: 38em; padding: 56px 0 64px; }
+.doc .back { display: inline-block; margin-bottom: 32px; font-size: .95rem; }
+.doc h1 { font-size: clamp(2rem, 5vw, 2.6rem); font-weight: 760; letter-spacing: -.02em; margin-bottom: 12px; }
+.doc .lede { color: var(--muted); margin-bottom: 36px; }
+.doc h2 { font-size: 1.15rem; font-weight: 650; margin: 36px 0 8px; }
+.doc p + p, .doc ul + p, .doc p + ul { margin-top: 10px; }
+.doc ul { margin: 0; padding-left: 1.2em; }
+.doc li + li { margin-top: 6px; }
+.doc dt { font-weight: 600; margin-top: 20px; }
+.doc dd { margin: 4px 0 0; color: var(--muted); }
+.doc .meta { color: var(--muted); font-size: .9rem; margin-top: 40px; }
+.doc section[lang="en"] { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--rule); }
+
+footer { border-top: 1px solid var(--rule); padding: 24px 0 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; color: var(--muted); font-size: .9rem; }
+footer nav { display: flex; flex-wrap: wrap; gap: 20px; }
+footer a.made-with-airbuild { color: var(--muted); text-decoration: none; }
+footer a.made-with-airbuild:hover { color: var(--text); }
+
+@media (max-width: 720px) {
+  .hero { grid-template-columns: 1fr; gap: 32px; padding-top: 48px; }
+  .hero img { max-width: 260px; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
