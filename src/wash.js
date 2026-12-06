@@ -1,8 +1,9 @@
 // Voxel wash state wrapped around the car, with a surface-flow simulation.
 // tex1 (0..255): R dirt, G foam, B water, A static chem (body: pre-wash soak, tire: dressing)
-// tex2 (0..255): R iron-remover liquid, G how far that liquid has reacted (redness), B grime carried by the foam
+// tex2 (0..255): R iron-remover liquid, G how far that liquid has reacted (redness), B grime carried by the foam,
+//                 A which way the foam here was last wiped (0 = untouched, see WDIRS in washShader)
 import * as THREE from 'three';
-import { washUniforms } from './washShader.js';
+import { washUniforms, WDIRS, WIPE_STEP } from './washShader.js';
 import { KIND } from './car.js';
 
 export const MODE = { WATER: 0, PRE: 1, SHAMPOO: 2, MITT: 3, IRON: 4, TIRECLEAN: 5, TBRUSH: 6, BLOW: 7, TOWEL: 8, DRESS: 9 };
@@ -45,6 +46,7 @@ export class WashState {
     washUniforms.uWash.value = this.tex; washUniforms.uWash2.value = this.tex2;
     washUniforms.uWashMin.value.copy(this.min);
     washUniforms.uWashInv.value.set(1 / this.size.x, 1 / this.size.y, 1 / this.size.z);
+    washUniforms.uWashSize.value.set(this.nx, this.ny, this.nz);
     this.wheels = carInfo.wheels;
     this.onDrip = onDrip || (() => {});
     this.dirty = true; this.acc = 0; this.stepN = 0; this.seed = 12345;
@@ -93,6 +95,7 @@ export class WashState {
         if (k === KIND.RIM || k === KIND.TIRE) this.kind[i] = k;
       }
     }
+    this.N = N;
     const lists = { body: [], rim: [], tire: [] };
     for (let i = 0; i < n; i++) if (surf[i]) (this.kind[i] === KIND.RIM ? lists.rim : this.kind[i] === KIND.TIRE ? lists.tire : lists.body).push(i);
     this.surf = { body: Int32Array.from(lists.body), rim: Int32Array.from(lists.rim), tire: Int32Array.from(lists.tire) };
@@ -145,6 +148,13 @@ export class WashState {
         }
       }
       down[i] = t >= 0 ? t : (nY > 0.55 ? STAY : FALL);
+    }
+    // lather does not slide as one sheet: it finds columns and runs down those, which is what draws it into fingers
+    const frate = this.frate = new Float32Array(n);
+    for (const i of order) {
+      const x = i % nx, z = Math.floor(i / sxy);
+      const c = vnoise((this.min.x + x * this.vx) * 17, 3.1, (this.min.z + z * this.vz) * 17);
+      frate[i] = rate[i] * (0.25 + 2.2 * c * c);
     }
   }
 
@@ -221,15 +231,17 @@ export class WashState {
             case MODE.PRE:
               if (!sh) break;
               if (D[i + 1] < 185) D[i + 1] = Math.min(185, D[i + 1] + a * 1.6);
+              if (D[i + 1] > 110) E[i + 3] = 0;
               D[i + 2] = Math.max(D[i + 2], f * 110);
               if (k < KIND.RIM) D[i + 3] += a * 2.2;
               break;
             case MODE.SHAMPOO:
               if (!sh) break;
               D[i + 1] += a * 2.2; D[i + 2] = Math.max(D[i + 2], f * 110);
+              if (D[i + 1] > 110) E[i + 3] = 0;
               break;
             case MODE.MITT: {
-              // the mitt lifts the lather clean off the panel and keeps working with what it has soaked up
+              // the mitt takes most of the lather with it and combs what is left into streaks along the stroke
               if (k >= KIND.RIM) break;
               const soapy = D[i + 1] > 12 || (this.mittLoad > 0 && D[i + 2] > 20);
               if (soapy || !sh) {
@@ -238,7 +250,8 @@ export class WashState {
                 D[i] -= a * 5;
                 if (D[i + 1] > 0) { this.mittLoad = Math.min(4000, (this.mittLoad || 0) + Math.min(D[i + 1], a * 5)); D[i + 2] = Math.max(D[i + 2], 95); }
                 else this.mittLoad = Math.max(0, (this.mittLoad || 0) - a * 0.15);
-                this.smear(vi, a * 5, push, 0, 0.3);
+                this.smear(vi, a * 5, push, 40, 0.3);
+                if (sh && dir && D[i + 1] < 150) E[i + 3] = this.wipeAxis(vi, dir);
               } else if (D[i] > 30) F.mittNoFoam += f;
               break;
             }
@@ -248,6 +261,7 @@ export class WashState {
               if (D[i + 1] > 40) {
                 if (k === KIND.TIRE) { if (D[i] > 10) E[i + 2] += a * 3; D[i] -= a * 2.6; } else if (k === KIND.RIM && D[i] > 100) D[i] = Math.max(100, D[i] - a);
                 this.smear(vi, a * 1.2, push);
+                if (sh && dir && D[i + 1] < 150) E[i + 3] = this.wipeAxis(vi, dir);
               }
               break;
             case MODE.BLOW: {
@@ -269,6 +283,15 @@ export class WashState {
       }
     }
     this.dirty = true;
+  }
+
+  // the axis the streaks of a wipe lie across: the stroke turned 90 degrees on the panel, snapped to WDIRS
+  wipeAxis(vi, dir) {
+    const N = this.N, a = N[vi * 3], b = N[vi * 3 + 1], c = N[vi * 3 + 2];
+    const mx = b * dir.z - c * dir.y, my = c * dir.x - a * dir.z, mz = a * dir.y - b * dir.x;
+    let best = 0, bd = -1;
+    for (let k = 0; k < WDIRS.length; k++) { const w = WDIRS[k], d = Math.abs(mx * w[0] + my * w[1] + mz * w[2]); if (d > bd) { bd = d; best = k; } }
+    return (best + 1) * WIPE_STEP;
   }
 
   // a wiping tool drags foam along with it: thin it here, pile it up ahead of the stroke
@@ -299,8 +322,8 @@ export class WashState {
   // One flow step: every shell voxel hands part of its fluid to the voxel downhill of it.
   // Voxels are visited bottom-up so nothing moves more than one cell per step.
   step() {
-    const D = this.data, E = this.data2, down = this.down, rate = this.rate, K = this.kind, order = this.order;
-    const slow = ++this.stepN % 30 === 0;
+    const D = this.data, E = this.data2, down = this.down, rate = this.rate, frate = this.frate, K = this.kind, order = this.order;
+    const slow = ++this.stepN % 90 === 0;   // lather pops slowly: it is still there minutes later
     let s = this.seed;
     for (let o = 0, len = order.length; o < len; o++) {
       const i = order[o], j = i * 4;
@@ -316,7 +339,13 @@ export class WashState {
           const m = ((b - 120) * 0.4 * r + rnd) | 0;
           if (m > 0) {
             D[j + 2] = b - m;
-            if (t >= 0) { D[tj + 2] += m * 2.5; D[tj + 1] -= m * 0.35; E[tj] -= m * 0.6; } else this.onDrip(i, DRIP.WATER, m, 0);
+            // running water takes the lather with it as a milky curtain rather than dissolving it on the spot
+            const g0 = D[j + 1], carry = Math.min(g0, m * 1.3);
+            if (carry > 0) D[j + 1] = g0 - carry;
+            if (t >= 0) {
+              D[tj + 2] += m * 2.5; E[tj] -= m * 0.6;
+              if (carry > 0) { const gt = D[tj + 1], mv = Math.min(carry * 0.8, 255 - gt); if (mv > 0) { E[tj + 2] = (E[tj + 2] * gt + E[j + 2] * mv) / (gt + mv); D[tj + 1] = gt + mv; } }
+            } else { this.onDrip(i, DRIP.WATER, m, 0); if (carry > 6) this.onDrip(i, DRIP.FOAM, carry, E[j + 2]); }
           }
         }
       }
@@ -324,16 +353,18 @@ export class WashState {
       const g = D[j + 1];
       if (g > 0) {
         if (slow) D[j + 1] = g - (t === STAY && g > 70 ? 3 : 1);
-        if (g > 70 && t !== STAY) {
-          const m = ((g - 70) * 0.05 * r + rnd) | 0;
+        if (g > 60 && t !== STAY) {
+          // it keeps creeping for minutes: panels thin out from the top while the lather piles up along
+          // the lower edge, which holds on to a thick bead before letting go
+          const m = ((g - 60) * (t >= 0 ? 0.004 : 0.002) * frate[i] + rnd * 0.9) | 0;
           if (m > 0) {
             if (t >= 0) {
               const gt = D[tj + 1], mv = Math.min(m, 255 - gt);
-              if (mv > 0) { E[tj + 2] = (E[tj + 2] * gt + E[j + 2] * mv) / (gt + mv); D[tj + 1] = gt + mv; D[j + 1] -= mv; }
+              if (mv > 0) { E[tj + 2] = (E[tj + 2] * gt + E[j + 2] * mv) / (gt + mv); D[tj + 1] = gt + mv; D[j + 1] -= mv; if (gt + mv > 120) E[tj + 3] = 0; }
             } else { D[j + 1] -= m; this.onDrip(i, DRIP.FOAM, m, E[j + 2]); }
           }
         }
-        if (D[j + 1] === 0) E[j + 2] = 0;
+        if (D[j + 1] === 0) { E[j + 2] = 0; E[j + 3] = 0; }
       }
       // iron remover: reacts with brake dust on the rim, turns deep red and runs
       const L = E[j];

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Showcase } from './showcase.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -12,6 +13,7 @@ import { buildRoom, bakeEnvironment, ROOM } from './room.js';
 import { FloorFluid } from './floor.js';
 import { Particles } from './particles.js';
 import { Beads } from './beads.js';
+import { FoamDrips } from './drips.js';
 import { Sound } from './audio.js';
 import * as P from './models.js';
 
@@ -126,6 +128,11 @@ for (const v of VIEWS) {
   const b = document.createElement('button'); b.innerHTML = `<kbd>${v.key}</kbd>${v.label}`; b.title = `${v.label}（${v.key}）`;
   b.onclick = () => { flyTo(v); b.blur(); }; $('#views').appendChild(b); viewEls[v.id] = b;
 }
+{
+  $('#views').appendChild(Object.assign(document.createElement('i'), { className: 'sep' }));
+  const b = document.createElement('button'); b.className = 'cine-btn'; b.innerHTML = '<kbd>P</kbd>欣赏模式'; b.title = '欣赏模式（P）：自动运镜，Esc 退出';
+  b.onclick = () => { enterShowcase(); b.blur(); }; $('#views').appendChild(b);
+}
 const fly = { t: 1, dur: 0.85, fromT: new THREE.Vector3(), toT: new THREE.Vector3(), fromS: new THREE.Spherical(), toS: new THREE.Spherical(), id: null };
 function flyTo(v) {
   if (!v.pos) return;
@@ -159,6 +166,7 @@ function stepFly(dt) {
 const room = buildRoom(scene);
 const floor = new FloorFluid(); floor.patch(room.floorMat);
 const particles = new Particles(scene);
+const drips = new FoamDrips(scene);
 const sound = new Sound();
 const controls = new OrbitControls(camera, canvas);
 let car = null, wash = null, current = null, beads = null;
@@ -195,6 +203,8 @@ function castCar() { raycaster.far = Infinity; raycaster.setFromCamera(ndc, came
 function castPick() { raycaster.far = Infinity; raycaster.setFromCamera(ndc, camera); const h = raycaster.intersectObjects(room.pick, true)[0]; return h && h.object.userData.pick ? h : null; }
 
 canvas.addEventListener('pointerdown', (e) => {
+  modTap = null;
+  if (showcase.active) return;
   setNdc(e); sound.ensure();
   if (e.button !== 0 || !castCar()) stopFly();
   if (e.button !== 0 || !car) return;
@@ -212,16 +222,54 @@ window.addEventListener('pointerup', (e) => {
   state.down = null;
 });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-canvas.addEventListener('wheel', stopFly, { passive: true });
+canvas.addEventListener('wheel', () => { if (!showcase.active) stopFly(); }, { passive: true });
 window.addEventListener('keydown', (e) => {
+  // a lone Ctrl or Alt tap toggles the HUD; any other key in between makes it a shortcut instead
+  if (e.key === 'Control' || e.key === 'Alt') { if (!e.repeat) modTap = e.key; if (e.key === 'Alt') e.preventDefault(); return; }
+  modTap = null;
   if (!$('#garage')?.classList.contains('hidden') || e.target.closest?.('input, textarea')) return;
+  if (showcase.active) { if (e.key === 'Escape' || e.key.toLowerCase() === 'p') exitShowcase(); return; }
+  if (e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey && !e.altKey) { enterShowcase(); return; }
   const it = ITEMS.find((i) => i.key === e.key); if (it) select(it.id);
   const v = VIEWS.find((x) => x && x.key.toLowerCase() === e.key.toLowerCase()); if (v) flyTo(v);
   if ('wasd'.includes(e.key.toLowerCase())) stopFly();
   keys.add(e.key.toLowerCase());
 });
-window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
-window.addEventListener('blur', () => keys.clear());
+window.addEventListener('keyup', (e) => {
+  keys.delete(e.key.toLowerCase());
+  if (e.key === modTap) { modTap = null; e.preventDefault(); if (!showcase.active) toggleHud(); }
+});
+window.addEventListener('blur', () => { keys.clear(); modTap = null; });
+let modTap = null;
+function toggleHud() {
+  const off = document.body.classList.toggle('hud-off');
+  toast(off ? '界面已隐藏 · 再按 Ctrl / Alt 显示' : '界面已显示');
+}
+
+// ---------- showcase mode ----------
+const showcase = new Showcase({ camera, room: ROOM, getCar: () => car });
+const cine = { saved: null, idle: 0 };
+function enterShowcase() {
+  if (showcase.active || !car || !$('#loading').classList.contains('gone')) return;
+  stopFly(); keys.clear();
+  cine.saved = { pos: camera.position.toArray(), target: controls.target.toArray() };
+  if (!showcase.start($('#cine-fade'))) return;
+  state.using = false; controls.enabled = false; sound.set(null);
+  rig.visible = contact.visible = false;
+  document.body.classList.add('cinema'); cineWake();
+}
+function exitShowcase() {
+  if (!showcase.active) return;
+  showcase.stop();
+  document.body.classList.remove('cinema', 'cine-idle');
+  rig.visible = contact.visible = true; controls.enabled = true;
+  camera.up.set(0, 1, 0); camera.fov = 42; camera.updateProjectionMatrix();
+  controls.target.copy(showcase.target); controls.update();
+  if (cine.saved) flyTo(cine.saved);
+}
+function cineWake() { cine.idle = 0; document.body.classList.remove('cine-idle'); }
+window.addEventListener('pointermove', () => { if (showcase.active) cineWake(); });
+$('#cine-exit').onclick = (e) => { exitShowcase(); e.currentTarget.blur(); };
 const stepsEl = $('#steps');
 if (localStorage.getItem('stepsFolded') === '1') stepsEl.classList.add('folded');
 $('#btn-fold').onclick = () => localStorage.setItem('stepsFolded', stepsEl.classList.toggle('folded') ? '1' : '0');
@@ -231,7 +279,7 @@ $('#btn-admire').onclick = () => { $('#result').classList.add('hidden'); state.a
 const garage = mountGarage({ toast });
 $('#btn-garage').onclick = (e) => { garage.open(); e.currentTarget.blur(); };
 $('#btn-sound').onclick = (e) => { sound.muted = !sound.muted; e.target.textContent = '声音：' + (sound.muted ? '关' : '开'); };
-function restart() { wash.reset(); floor.reset(); beads.clear(); landing.length = 0; foamAcc.clear(); Object.assign(state, { startTime: 0, elapsed: 0, finished: false, admire: false }); $('#result').classList.add('hidden'); select('iron'); }
+function restart() { wash.reset(); floor.reset(); beads.clear(); landing.length = 0; drips.clear(); Object.assign(state, { startTime: 0, elapsed: 0, finished: false, admire: false }); $('#result').classList.add('hidden'); select('iron'); }
 
 controls.target.set(0, 0.75, 0); controls.enableDamping = true; controls.dampingFactor = 0.08;
 controls.minDistance = 0.8; controls.maxDistance = 7.5; controls.maxPolarAngle = 1.53; controls.zoomSpeed = 0.8; controls.rotateSpeed = 0.6;
@@ -258,9 +306,20 @@ const stroke = { has: false, p: V(), dir: V(), speed: 0 };
 let poseInit = false;
 const rnd = (s) => (Math.random() - 0.5) * 2 * s;
 const WATER = { r: 0.86, g: 0.93, b: 1 };
+let jetOn = 0, jetSheetOn = 0;   // set by the pressure washer each frame it is firing / hitting the car
 
 // what falls off the car lands a moment later, where the drop actually hits the ground
-const landing = [], foamAcc = new Map();
+const landing = [];
+// a drip of lather reaching the floor: it joins the puddle with a small crown
+function foamLand(x, z, mass, speed, grime) {
+  floor.deposit(x, z, 1, Math.min(255, mass * 0.9), 4);
+  if (speed < 1.2) return;
+  const g = 1 - grime * 0.45, n = 3 + ((Math.random() * 4) | 0);
+  for (let k = 0; k < n; k++) {
+    tmp.e.set(x, 0.014, z); tmp.d.set(rnd(0.55), 0.35 + Math.random() * 0.75, rnd(0.55));
+    particles.emit(tmp.e, tmp.d, { r: 0.93 * g, g: 0.915 * g, b: 0.89 * g, a: 0.9, size: 0.0015 + Math.random() * 0.002, soft: 0.15, stretch: 0.012, life: 0.3, gravity: 9.8 });
+  }
+}
 function land(p, ch, amount, rad, extra = 0) { landing.push({ x: p.x, z: p.z, ch, amount, rad, t: Math.sqrt(Math.max(0, p.y) / 4.9) + extra }); }
 function updateLanding(dt) {
   for (let k = landing.length - 1; k >= 0; k--) {
@@ -275,6 +334,25 @@ function updateLanding(dt) {
   }
 }
 
+// Where a drip leaving the fluid shell at p really hangs from: the underside of the bodywork just above it.
+// Null if that spot is tucked away under the car rather than on its outline.
+const UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0);
+function dripAnchor(p) {
+  raycaster.set(tmp.c.set(p.x, p.y - 0.06, p.z), UP); raycaster.far = 0.3;
+  const h = raycaster.intersectObject(car.collider, false)[0];
+  // only the sills and the bottoms of the bumpers: higher up, lather runs on down the panel instead of hanging free
+  if (!h || h.point.y < 0.05 || h.point.y > Math.max(0.26, car.bounds.max.y * 0.23)) { raycaster.far = Infinity; return null; }
+  const y = h.point.y; let edge = false;
+  raycaster.far = 4;
+  for (let k = 0; k < 8 && !edge; k++) {
+    const a = k * Math.PI / 4;
+    raycaster.set(tmp.c.set(p.x + Math.cos(a) * 0.2, 3.5, p.z + Math.sin(a) * 0.2), DOWN);
+    if (!raycaster.intersectObject(car.collider, false)[0]) edge = true;
+  }
+  raycaster.far = Infinity;
+  return edge ? y : null;
+}
+
 function onDrip(i, type, m, red) {
   const p = wash.center(i, tmp.e);
   p.x += rnd(0.012); p.z += rnd(0.012);
@@ -284,21 +362,9 @@ function onDrip(i, type, m, red) {
     land(p, 2, m * 1.3, 1);
     if (state.dripBudget > 0 && Math.random() < Math.min(0.5, m * 0.03)) { state.dripBudget--; particles.emit(p, v, { ...WATER, a: 0.5, size: 0.0025 + Math.random() * 0.002, stretch: 0.01, life: 0.9 }); }
   } else if (type === DRIP.FOAM) {
-    // lather does not rain off the car: it gathers along the lower edge until a heavy clump lets go
-    const key = Math.round(p.x / 0.08) + ',' + Math.round(p.z / 0.08), now = clock.elapsedTime;
-    let c = foamAcc.get(key); if (!c) foamAcc.set(key, c = { acc: 0, next: now + Math.random() * 0.8 });
-    c.acc = Math.min(700, c.acc + m);
-    // one spot sheds a clump every second or so, however much is arriving
-    if (c.acc < 150 || now < c.next || state.globs < 1) return;
-    state.globs--;
-    const acc = c.acc; c.acc = 0; c.next = now + 0.7 + Math.random() * 1.3;
-    const g = 1 - red / 255 * 0.45, big = Math.min(1.6, acc / 250), G = 5.5;
-    const col = { r: 0.97 * g, g: 0.975 * g, b: 0.98 * g * g };
-    v.set(rnd(0.03), -0.04, rnd(0.03));
-    // the clump, then the string of smaller blobs it drags out behind it
-    particles.emit(p, v, { ...col, a: 0.96, size: 0.013 + 0.008 * big + Math.random() * 0.004, soft: 0.12, stretch: 0.006, life: 1.6, gravity: G });
-    for (let k = 1; k <= 2; k++) { tmp.c.copy(p); tmp.c.y += k * 0.014; particles.emit(tmp.c, v, { ...col, a: 0.9, size: (0.007 + 0.003 * big) / (0.5 + k * 0.6), soft: 0.15, stretch: 0.008, life: 1.6, gravity: G - k * 0.55 }); }
-    landing.push({ x: p.x, z: p.z, ch: 1, amount: Math.min(255, acc * 0.9), rad: 3, t: Math.sqrt(Math.max(0, p.y) * 2 / G) });
+    // lather does not rain off the car: it gathers on the lower edge and lets go as slow, stringy drips
+    // only what hangs off the car's outer edges is seen; the rest just ends up on the floor
+    if (!drips.feed(p, m, red / 255, dripAnchor)) land(p, 1, m * 0.9, 3);
   } else {
     const k = red / 255;
     land(p, 0, m * 3.4 * (0.15 + k), 1); land(p, 2, m, 1);
@@ -327,43 +393,111 @@ function castNozzle(dir, far) {
 }
 
 // ---------- sprays ----------
-function fireWater(L, dt, dist, hasSurface) {
-  const HALF = 0.2, v = tmp.b, p = tmp.c;
-  // the wash footprint is the fan itself: a narrow blade of water
-  for (let k = 0; k < 5; k++) {
-    const th = (k / 4 - 0.5) * 2 * HALF + rnd(0.03);
+// The pressure washer's fan as one continuous sheet: glassy where it leaves the nozzle, tearing into white
+// streaks as it opens out. It ends exactly where each part of the blade lands.
+const JET_RAYS = 9;
+const jetSheet = (() => {
+  const g = new THREE.PlaneGeometry(1, 1, JET_RAYS - 1, 14);
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { uNozzle: { value: new THREE.Vector3() }, uDir: { value: new THREE.Vector3() }, uFanU: { value: new THREE.Vector3() }, uHalf: { value: 0.2 },
+      uLen: { value: new Float32Array(JET_RAYS) }, uTime: { value: 0 }, uOn: { value: 0 } },
+    vertexShader: `uniform vec3 uNozzle, uDir, uFanU; uniform float uHalf; uniform float uLen[${JET_RAYS}];
+      varying vec2 vUV;
+      void main(){
+        float v = position.x*2., u = position.y+0.5;
+        int k = int(clamp(floor((position.x+0.5)*${(JET_RAYS - 1).toFixed(1)}+0.5), 0., ${(JET_RAYS - 1).toFixed(1)}));
+        float th = v*uHalf;
+        vec3 p = uNozzle + (uDir*cos(th) + uFanU*sin(th))*uLen[k]*u;
+        vUV = vec2(v, u);
+        gl_Position = projectionMatrix*viewMatrix*vec4(p, 1.);
+      }`,
+    fragmentShader: `uniform float uTime, uOn; varying vec2 vUV;
+      float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+      float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
+      void main(){
+        float v = vUV.x, u = vUV.y;
+        float s1 = n(vec2(v*22., u*4. - uTime*26.)), s2 = n(vec2(v*64.+3., u*9. - uTime*38.));
+        float streak = s1*0.55 + s2*0.45;
+        float edge = 1.-smoothstep(0.55, 1., abs(v));
+        // a clear sheet at first, shredding into separate ligaments towards the end
+        float torn = mix(1., smoothstep(0.38, 0.74, streak), smoothstep(0.05, 0.6, u));
+        float a = uOn * edge * torn * mix(0.36, 0.2, u) * smoothstep(0., 0.04, u);
+        vec3 c = mix(vec3(0.78,0.88,0.97), vec3(1.), smoothstep(0.35,0.8,streak)*0.8 + 0.2*u);
+        gl_FragColor = vec4(c, a);
+      }`,
+  });
+  const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 9; m.visible = false; scene.add(m);
+  return m;
+})();
+const jetHits = Array.from({ length: JET_RAYS }, () => ({ p: V(), n: V(), on: 0 }));   // on: 0 nothing, 1 car, 2 floor
+
+function fireWater(L, dt, dist) {
+  const HALF = 0.2, v = tmp.b, p = tmp.c, U = jetSheet.material.uniforms;
+  // the wash footprint is the fan itself: a narrow blade of water. Every part of it is traced to where it lands.
+  let first = -1, last = -1;
+  for (let k = 0; k < JET_RAYS; k++) {
+    const th = (k / (JET_RAYS - 1) - 0.5) * 2 * HALF, H = jetHits[k];
     v.copy(jetDir).multiplyScalar(Math.cos(th)).addScaledVector(fanU, Math.sin(th));
     const h = castNozzle(v, 2.6);
-    if (h) wash.apply(h.point, L.radius, L.mode, L.rate * dt);
-    else if (tmp.e.y === 0) floor.deposit(tmp.e.x, tmp.e.z, 2, 60, 3);
+    if (h) {
+      H.on = 1; H.p.copy(h.point); H.n.copy(h.face.normal); if (H.n.dot(v) > 0) H.n.negate();
+      wash.apply(h.point, L.radius, L.mode, L.rate * dt * 0.6);
+      if (first < 0) first = k; last = k;
+    } else if (tmp.e.y === 0) { H.on = 2; H.p.copy(tmp.e); H.n.set(0, 1, 0); floor.deposit(tmp.e.x, tmp.e.z, 2, 35, 3); }
+    else H.on = 0;
+    U.uLen.value[k] = H.on ? H.p.distanceTo(nozzle) : 2.6;
   }
-  // dense, fast streaks
-  for (let i = 0; i < 150; i++) {
-    const th = rnd(HALF), sp = 26 + Math.random() * 7;
-    v.copy(jetDir).multiplyScalar(Math.cos(th)).addScaledVector(fanU, Math.sin(th)).addScaledVector(fanW, rnd(0.014)).multiplyScalar(sp);
-    // born one step behind the nozzle: the particle update that follows moves them out before the first draw
+  U.uNozzle.value.copy(nozzle); U.uDir.value.copy(jetDir); U.uFanU.value.copy(fanU); U.uHalf.value = HALF;
+  jetSheetOn = 1;
+  // where the fan lands on the car, for the froth the paint shader draws there
+  if (first >= 0) { washUniforms.uJetA.value.copy(jetHits[first].p); washUniforms.uJetB.value.copy(jetHits[last].p); jetOn = 1; }
+  // needles of water riding in the sheet, so it still reads when seen edge-on
+  for (let i = 0; i < 40; i++) {
+    const th = rnd(HALF), sp = 26 + Math.random() * 7, k = Math.round((th / HALF * 0.5 + 0.5) * (JET_RAYS - 1));
+    v.copy(jetDir).multiplyScalar(Math.cos(th)).addScaledVector(fanU, Math.sin(th)).addScaledVector(fanW, rnd(0.012)).multiplyScalar(sp);
     p.copy(nozzle).addScaledVector(v, (Math.random() - 1) * dt);
-    particles.emit(p, v, { r: 0.93, g: 0.97, b: 1, a: 0.5, size: 0.005 + Math.random() * 0.008, soft: 0.5, stretch: 0.005, life: dt + dist / sp * (0.6 + Math.random() * 0.45), gravity: 1 });
+    particles.emit(p, v, { r: 0.94, g: 0.97, b: 1, a: 0.3, size: 0.002 + Math.random() * 0.004, soft: 0.5, stretch: 0.005, life: dt + U.uLen.value[k] / sp * (0.55 + Math.random() * 0.45), gravity: 1 });
   }
-  // fine mist peeling off the jet
-  for (let i = 0; i < 12; i++) {
-    const t = Math.random();
+  // a little mist shed along the way
+  for (let i = 0; i < 4; i++) {
+    const t = 0.3 + 0.7 * Math.random();
     p.copy(nozzle).addScaledVector(jetDir, dist * t).addScaledVector(fanU, rnd(HALF * dist * t));
-    v.copy(jetDir).multiplyScalar(3.5).add(tmp.d.set(rnd(0.6), rnd(0.6), rnd(0.6)));
-    particles.emit(p, v, { r: 0.92, g: 0.95, b: 1, a: 0.05, size: 0.02 + t * 0.05, grow: 0.25, soft: 1, life: 0.45, gravity: 0.3, drag: 1.2 });
+    v.copy(jetDir).multiplyScalar(3).add(tmp.d.set(rnd(0.6), rnd(0.6), rnd(0.6)));
+    particles.emit(p, v, { r: 0.92, g: 0.95, b: 1, a: 0.03, size: 0.02 + t * 0.03, grow: 0.2, soft: 1, life: 0.4 + Math.random() * 0.3, gravity: 0.3, drag: 1.2 });
   }
-  if (!hasSurface) return;
-  // the cloud where it lands, plus spray flung off the panel
-  for (let i = 0; i < 6; i++) {
-    p.copy(aim).addScaledVector(fanU, rnd(HALF * dist)).addScaledVector(aimN, 0.02);
-    v.copy(aimN).multiplyScalar(0.5 + Math.random() * 1.8).add(tmp.d.set(rnd(1.6), rnd(1.3) + 0.2, rnd(1.6)));
-    particles.emit(p, v, { r: 0.93, g: 0.96, b: 1, a: 0.022 + Math.random() * 0.02, size: 0.05 + Math.random() * 0.07, grow: 0.28, soft: 1, life: 0.5 + Math.random() * 0.7, gravity: 0.45, drag: 3 });
-  }
-  for (let i = 0; i < 18; i++) {
-    p.copy(aim).addScaledVector(fanU, rnd(HALF * dist));
-    v.set(rnd(2.6), rnd(2.6), rnd(2.6)); const dn = v.dot(aimN); if (dn < 0) v.addScaledVector(aimN, -2 * dn);
-    v.addScaledVector(aimN, 0.4 + Math.random() * 1.2);
-    particles.emit(p, v, { ...WATER, a: 0.5, size: 0.002 + Math.random() * 0.002, stretch: 0.008, life: 0.15 + Math.random() * 0.22 });
+  // what happens where it lands, at each point along the blade
+  const tw = tmp.a;
+  for (let k = 0; k < JET_RAYS; k++) {
+    const H = jetHits[k]; if (!H.on) continue;
+    const N = H.n;
+    // the way the water escapes: across the blade, along the surface
+    tw.copy(fanW).addScaledVector(N, -fanW.dot(N)); if (tw.lengthSq() < 1e-4) tw.copy(fanU); tw.normalize();
+    // a hard white line of shattered water hugging the panel
+    for (let i = 0; i < 2; i++) {
+      p.copy(H.p).addScaledVector(fanU, rnd(0.015)).addScaledVector(N, 0.006);
+      v.copy(N).multiplyScalar(0.3 + Math.random() * 0.9).addScaledVector(tw, rnd(1.6));
+      particles.emit(p, v, { r: 0.97, g: 0.985, b: 1, a: 0.13 + Math.random() * 0.09, size: 0.01 + Math.random() * 0.012, grow: 0.3, soft: 0.9, life: 0.07 + Math.random() * 0.09, gravity: 0, drag: 6 });
+    }
+    // two thin sheets skating away over the surface, breaking into drops that arc and fall
+    for (let i = 0; i < 3; i++) {
+      const side = Math.random() < 0.5 ? -1 : 1, sp = 1.2 + Math.random() * 3.2;
+      p.copy(H.p).addScaledVector(N, 0.004);
+      v.copy(tw).multiplyScalar(side * sp).addScaledVector(fanU, rnd(1.2)).addScaledVector(N, 0.1 + Math.random() * Math.random() * 1.6);
+      particles.emit(p, v, { ...WATER, a: 0.25 + Math.random() * 0.25, size: 0.0008 + Math.random() * 0.0014, stretch: 0.004, life: 0.08 + Math.random() * 0.2, gravity: 9.8, drag: 1.5 });
+    }
+    // heavier drops thrown clear, back towards the gun
+    if (Math.random() < 0.22) {
+      p.copy(H.p).addScaledVector(N, 0.01);
+      v.copy(N).multiplyScalar(1 + Math.random() * 2.5).addScaledVector(tw, rnd(2.5)).addScaledVector(fanU, rnd(1.5));
+      particles.emit(p, v, { ...WATER, a: 0.45, size: 0.0012 + Math.random() * 0.002, stretch: 0.003, life: 0.3 + Math.random() * 0.4, gravity: 9.8, drag: 0.4 });
+    }
+    // the fine rebound mist that rolls off and hangs for a moment
+    if (Math.random() < 0.3) {
+      p.copy(H.p).addScaledVector(N, 0.03);
+      v.copy(N).multiplyScalar(0.4 + Math.random() * 1.2).add(tmp.d.set(rnd(1.0), rnd(0.7) + 0.3, rnd(1.0)));
+      particles.emit(p, v, { r: 0.93, g: 0.96, b: 1, a: 0.016 + Math.random() * 0.016, size: 0.04 + Math.random() * 0.05, grow: 0.22, soft: 1, life: 0.6 + Math.random() * 0.7, gravity: -0.1, drag: 2.6 });
+    }
   }
 }
 
@@ -375,16 +509,24 @@ function fireFoam(L, dt, dist, hasSurface) {
     if (h) wash.apply(h.point, L.radius, L.mode, L.rate * dt * (k ? 0.7 : 1));
     else if (tmp.e.y === 0) floor.deposit(tmp.e.x, tmp.e.z, 1, 7, 4);
   }
-  for (let i = 0; i < 46; i++) {
-    const sp = 9 + Math.random() * 3;
+  // the lance throws a fan of fine wet lather: lots of small flecks inside a soft white haze
+  for (let i = 0; i < 90; i++) {
+    const sp = 9 + Math.random() * 4;
     v.copy(jetDir).addScaledVector(fanU, rnd(HALF)).addScaledVector(fanW, rnd(HALF)).normalize().multiplyScalar(sp);
     p.copy(nozzle).addScaledVector(v, Math.random() * dt);
-    particles.emit(p, v, { r: 1, g: 1, b: 1, a: 0.7, size: 0.006 + Math.random() * 0.013, soft: 0.3, stretch: 0.002, life: dist / sp * 1.05, gravity: 4, grow: 0.03 });
+    particles.emit(p, v, { r: 0.97, g: 0.96, b: 0.94, a: 0.55, size: 0.0025 + Math.random() * 0.005, soft: 0.4, stretch: 0.004, life: dist / sp * 1.05, gravity: 4, grow: 0.02 });
   }
-  for (let i = 0; i < 4; i++) {
-    v.copy(jetDir).multiplyScalar(3).add(tmp.d.set(rnd(0.8), rnd(0.8), rnd(0.8)));
-    p.copy(nozzle).addScaledVector(jetDir, dist * Math.random());
-    particles.emit(p, v, { r: 1, g: 1, b: 1, a: 0.05, size: 0.05, grow: 0.3, soft: 1, life: 0.6, gravity: 0.6, drag: 1.5 });
+  for (let i = 0; i < 16; i++) {
+    const sp = 8 + Math.random() * 3, t = Math.random();
+    v.copy(jetDir).addScaledVector(fanU, rnd(HALF)).addScaledVector(fanW, rnd(HALF)).normalize().multiplyScalar(sp);
+    p.copy(nozzle).addScaledVector(v, t * dist / sp);
+    particles.emit(p, v, { r: 0.97, g: 0.97, b: 0.96, a: 0.07 + 0.05 * t, size: 0.015 + t * 0.05, soft: 1, grow: 0.3, life: dt * 1.5 + (1 - t) * dist / sp * 0.6, gravity: 2 });
+  }
+  // what does not stick drifts off as haze
+  for (let i = 0; i < 5; i++) {
+    v.copy(jetDir).multiplyScalar(2.5).add(tmp.d.set(rnd(0.8), rnd(0.8) + 0.2, rnd(0.8)));
+    p.copy(nozzle).addScaledVector(jetDir, dist * (0.3 + 0.7 * Math.random()));
+    particles.emit(p, v, { r: 1, g: 1, b: 1, a: 0.03, size: 0.06, grow: 0.3, soft: 1, life: 0.9 + Math.random() * 0.8, gravity: 0.2, drag: 1.5 });
   }
   if (hasSurface) for (let i = 0; i < 5; i++) {
     p.copy(aim).addScaledVector(fanU, rnd(HALF * dist)).addScaledVector(fanW, rnd(HALF * dist));
@@ -468,7 +610,7 @@ function updateTool(dt, t) {
         if (state.pumpFresh && hit) { wash.apply(hit.point, L.radius, L.mode, L.dose); state.pumpFresh = false; }
       }
     } else if (using) {
-      if (L.fx === 'water') fireWater(L, dt, dist, hasSurface);
+      if (L.fx === 'water') fireWater(L, dt, dist);
       else if (L.fx === 'foam') fireFoam(L, dt, dist, hasSurface);
       else fireAir(L, dt, dist, hit);
       sound.set(L.sound, 1);
@@ -541,6 +683,11 @@ function updateUI(dt) {
 const clock = new THREE.Clock();
 const clampV = THREE.MathUtils.clamp;
 function moveCamera(dt) {
+  if (showcase.active) {
+    showcase.update(dt); camera.updateMatrixWorld();
+    if ((cine.idle += dt) > 2.5) document.body.classList.add('cine-idle');
+    return;
+  }
   stepFly(dt);
   const f = (keys.has('w') ? 1 : 0) - (keys.has('s') ? 1 : 0), r = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0);
   if (f || r) {
@@ -560,14 +707,17 @@ function frame() {
   moveCamera(dt);
   washUniforms.uTime.value = t; floor.uniforms.uTime.value = t;
   if (wash) {
-    state.dripBudget = 14; state.globs = Math.min(4, (state.globs || 0) + dt * 40);
-    air.on = false;
-    updateTool(dt, t);
+    state.dripBudget = 14;
+    air.on = false; jetOn = 0; jetSheetOn = 0;
+    if (!showcase.active) updateTool(dt, t);
+    { const U = jetSheet.material.uniforms; U.uTime.value = t; U.uOn.value += (jetSheetOn - U.uOn.value) * (1 - Math.exp(-dt * 25)); jetSheet.visible = U.uOn.value > 0.01; }
+    washUniforms.uJet.value += (jetOn - washUniforms.uJet.value) * (1 - Math.exp(-dt * (jetOn ? 30 : 9)));
     beads.update(dt, air.on ? air : null);
     wash.update(dt); wash.upload();
     updateUI(dt);
   }
   updateLanding(dt);
+  drips.update(dt, foamLand);
   floor.update(dt);
   particles.update(dt);
   composer.render();
@@ -594,7 +744,7 @@ async function boot() {
   scene.add(car.car, car.collider);
   wash = new WashState(car, onDrip);
   bar.style.width = '92%';
-  bakeEnvironment(renderer, scene, [car.car, rig, contact, particles.mesh]);
+  bakeEnvironment(renderer, scene, [car.car, rig, contact, particles.mesh, drips.mesh, jetSheet]);
   beads = new Beads(scene, car.collider, {
     // off the edge of a panel: flung away as spray and gone; into a gap: it just drains
     onLeave(p, v, n, gap) {
@@ -609,7 +759,7 @@ async function boot() {
   $('#loading').classList.add('gone');
   // a small snapshot for the garage card, taken right after a real frame has been drawn
   if (!entry.meta.thumb) setTimeout(() => { snapThumb = (url) => setMeta(entry.id, { thumb: url }).catch(() => {}); }, 1200);
-  window.__game = { car, wash, floor, beads, particles, select, state, camera, controls, scene, renderer, LOADOUTS, MODE };
+  window.__game = { showcase, THREE, drips, car,wash, floor, beads, particles, select, state, camera, controls, scene, renderer, LOADOUTS, MODE };
 }
 boot().catch((e) => {
   console.error(e);

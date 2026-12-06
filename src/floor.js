@@ -87,7 +87,9 @@ export class FloorFluid {
           // liquid sits on the bars of the grating and drains through the holes
           float fBar = smoothstep(0.012, 0.03, dot(diffuseColor.rgb, vec3(0.333)));
           float fSpl = fn(vFloorXZ*190.+3.)*.55 + fN*.45;          // breaks thin deposits into separate drops
-          float fFoam = smoothstep(0.3,0.75, ff.g*1.5 + (fN-0.5)*0.9 + (fSpl-0.5)*0.6) * (0.3+0.7*fBar) * step(0.01, ff.g);
+          // thin it is spatters sitting on the bars; once it pools it is one smooth white sheet that bridges the holes
+          float fPool = smoothstep(0.35,0.8, ff.g);
+          float fFoam = smoothstep(0.3,0.75, ff.g*1.5 + (fN-0.5)*0.9*(1.-0.7*fPool) + (fSpl-0.5)*0.6*(1.-fPool)) * mix(0.3+0.7*fBar, 1., fPool) * step(0.01, ff.g);
           float fWet = smoothstep(0.04,0.5, ff.b*(0.8+0.5*fN));
           float fRed = smoothstep(0.34,0.62, ff.r*1.5 + fSpl*0.42 - 0.08) * step(0.012, ff.r);
           float fRedDeep = smoothstep(0.25,0.85, ff.r*(0.8+0.5*fN2));`)
@@ -96,7 +98,7 @@ export class FloorFluid {
           vec3 fStain = mix(vec3(0.115,0.012,0.008), vec3(0.03,0.0,0.002), fRedDeep);
           fStain = mix(fStain, vec3(0.13,0.045,0.012), fN2*fN2*0.5*(1.-fRedDeep));    // rusty brown where it is thin
           diffuseColor.rgb = mix(diffuseColor.rgb, fStain, fRed*(0.35+0.6*fBar)*(0.55+0.45*fRedDeep));
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95,0.96,0.97)*(0.68+0.2*fN2*fN+0.14*fN), fFoam*0.95);`)
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95,0.94,0.92)*mix(0.68+0.2*fN2*fN+0.14*fN, 0.86+0.06*fN, fPool), fFoam*0.95);`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
           roughnessFactor = mix(roughnessFactor, 0.06, max(fWet, fRed)*0.95);
           roughnessFactor = mix(roughnessFactor, 0.6, fFoam);`);
