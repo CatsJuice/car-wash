@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// 关于与致谢: version, the car model attribution, open-source licences and a
-/// feedback entry (AirFeedback is wired in later).
+/// 关于与致谢: version, the car model attribution, open-source licences and the
+/// AirFeedback form (意见反馈).
 struct AboutView: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var feedbackNotice = false
+    @State private var showFeedback = false
 
     /// Verbatim English paragraph from apps/web/public/cars/NOTICE.md (licence text; not translated).
     static let carConceptNotice = "\"Car Concept\" by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, based on the CC0 \"FREE Concept Car 004\" by Unity Fan, licensed under CC BY 4.0. Source: KhronosGroup/glTF-Sample-Assets. The file is unmodified; the licence plate and steering-wheel emblem are hidden, the tyre-sidewall lettering texture is dropped and the glass is swapped for a wash-aware material at runtime. Khronos logos are trademarks of the Khronos Group, which does not endorse this project."
@@ -45,7 +45,7 @@ struct AboutView: View {
 
                 Section {
                     Button {
-                        feedbackNotice = true
+                        showFeedback = true
                     } label: {
                         Label("意见反馈", systemImage: "bubble.left.and.text.bubble.right")
                     }
@@ -66,10 +66,11 @@ struct AboutView: View {
                         .accessibilityIdentifier("about-done")
                 }
             }
-            .alert(Text("意见反馈"), isPresented: $feedbackNotice) {
-                Button("好", role: .cancel) {}
-            } message: {
-                Text("反馈功能即将上线。")
+            .sheet(isPresented: $showFeedback) {
+                FeedbackView()
+                    .preferredColorScheme(.dark)
+                    .tint(Palette.accent)
+                    .onAppear { Analytics.screen(.feedback) }
             }
         }
         .preferredColorScheme(.dark)

@@ -19,6 +19,24 @@
       },
       "comment": "Appended to the source line"
     },
+    "Add Screenshots": {
+      "comment": "Feedback form (AirFeedback): photo picker button",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Screenshots"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加截图"
+          }
+        }
+      }
+    },
     "AppName": {
       "extractionState": "manual",
       "localizations": {
@@ -37,6 +55,42 @@
       },
       "comment": "App name placeholder until the final name is chosen"
     },
+    "Cancel": {
+      "comment": "Feedback form (AirFeedback): toolbar button",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        }
+      }
+    },
+    "Done": {
+      "comment": "Feedback form (AirFeedback): alert button after sending",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
+          }
+        }
+      }
+    },
     "Made with AirBuild": {
       "comment": "Credit at the bottom of Settings. Keep the name AirBuild as is.",
       "localizations": {
@@ -44,6 +98,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Made with AirBuild"
+          }
+        }
+      }
+    },
+    "No response from the server.": {
+      "comment": "Feedback form (AirFeedback): send error",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No response from the server."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器没有响应。"
           }
         }
       }
@@ -65,6 +137,132 @@
         }
       },
       "comment": "Step description"
+    },
+    "Send": {
+      "comment": "Feedback form (AirFeedback): toolbar button",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送"
+          }
+        }
+      }
+    },
+    "Send Feedback": {
+      "comment": "Feedback form (AirFeedback): navigation title",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send Feedback"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "意见反馈"
+          }
+        }
+      }
+    },
+    "Thank you": {
+      "comment": "Feedback form (AirFeedback): alert title after sending",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thank you"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "谢谢"
+          }
+        }
+      }
+    },
+    "The server answered %lld.": {
+      "comment": "Feedback form (AirFeedback): send error with HTTP status",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server answered %lld."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器返回了 %lld。"
+          }
+        }
+      }
+    },
+    "Up to %lld images. The app version and device model are sent along.": {
+      "comment": "Feedback form (AirFeedback): footer under the screenshots",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to %lld images. The app version and device model are sent along."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最多 %lld 张图片。会一并发送 App 版本和设备型号。"
+          }
+        }
+      }
+    },
+    "What happened, or what would you like to see?": {
+      "comment": "Feedback form (AirFeedback): message field placeholder",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What happened, or what would you like to see?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遇到了什么问题，或者希望加点什么？"
+          }
+        }
+      }
+    },
+    "Your feedback was sent.": {
+      "comment": "Feedback form (AirFeedback): alert message after sending",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your feedback was sent."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "反馈已发送。"
+          }
+        }
+      }
     },
     "上光剂": {
       "extractionState": "manual",
@@ -382,24 +580,6 @@
         }
       },
       "comment": "Debug screen"
-    },
-    "反馈功能即将上线。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Feedback is coming soon."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "反馈功能即将上线。"
-          }
-        }
-      },
-      "comment": "Placeholder until AirFeedback is wired"
     },
     "取消": {
       "extractionState": "manual",
