@@ -4,9 +4,10 @@
 
 洗车房里的 3D 精洗模拟：一台车 + 洞洞板药剂墙。流体（水、泡沫、除锈剂锈水）会沿车身真实流动、从下沿滴落并在地面积成一摊。可以在「车库」里上传自己的车。
 
-> ⚠️ **仅限学习与交流，禁止商用。** 详见 [LICENSE](LICENSE)。默认车辆 “Car Concept” 由 Eric Chadwick / Darmstadt Graphics Group 制作，CC BY 4.0，见 [public/cars/NOTICE.md](public/cars/NOTICE.md)。
+> ⚠️ **仅限学习与交流，禁止商用。** 详见 [LICENSE](LICENSE)。默认车辆 “Car Concept” 由 Eric Chadwick / Darmstadt Graphics Group 制作，CC BY 4.0，见 [public/cars/NOTICE.md](apps/web/public/cars/NOTICE.md)。
 
 ```bash
+cd apps/web
 npm install
 npm run dev
 ```
@@ -36,7 +37,7 @@ npm run dev
 
 ### 本地车辆包（不入库）
 
-`public/car/` 已被 git 忽略。把 `tools/convert-laya.mjs` 转出来的 `car.glb` + `materials.json` + `img/` 放进去，车库里会多出一台只在本机可见的车，用原材质名重建的专用材质。这个目录里的内容永远不要提交或部署。
+`apps/web/public/car/` 已被 git 忽略。把 `apps/web/tools/convert-laya.mjs` 转出来的 `car.glb` + `materials.json` + `img/` 放进去，车库里会多出一台只在本机可见的车，用原材质名重建的专用材质。这个目录里的内容永远不要提交或部署。
 
 ## 操作
 
@@ -51,23 +52,23 @@ npm run dev
 
 ## 结构
 
-- `src/car.js` 载入任意 glTF 车模：摆正缩放、零件分类、找轮子、合并碰撞体（BVH）
-- `src/garage.js` 车库：内置车辆、本地上传（IndexedDB）、掉头 / 改名 / 删除、缩略图
-- `src/wash.js` 包裹车身的体素状态（脏污 / 泡沫 / 水 / 药剂 / 锈水）、沿表面向下的流动模拟和各工具的作用规则
-- `src/washShader.js` 把脏污、泡沫、水珠、除锈反应注入 `MeshPhysicalMaterial`
-- `src/beads.js` 被风枪吹动、贴着漆面滑行的水珠
-- `src/floor.js` 地面积液（锈水 / 泡沫 / 水）
-- `src/particles.js` 喷雾、水柱、滴落用的实例化粒子
-- `src/room.js` 洗车房、灯光、药剂墙；`src/props.js` 场景陈设；`src/models.js` 药剂瓶和工具模型
-- `src/audio.js` 程序化音效
-- `src/main.js` 相机与快速视角、输入、工具、流程与 UI
-- `tools/convert-laya.mjs` 把 LayaAir 3 资源包（`.lh/.lm/.lmat`）转成 glTF
+- `apps/web/src/car.js` 载入任意 glTF 车模：摆正缩放、零件分类、找轮子、合并碰撞体（BVH）
+- `apps/web/src/garage.js` 车库：内置车辆、本地上传（IndexedDB）、掉头 / 改名 / 删除、缩略图
+- `apps/web/src/wash.js` 包裹车身的体素状态（脏污 / 泡沫 / 水 / 药剂 / 锈水）、沿表面向下的流动模拟和各工具的作用规则
+- `apps/web/src/washShader.js` 把脏污、泡沫、水珠、除锈反应注入 `MeshPhysicalMaterial`
+- `apps/web/src/beads.js` 被风枪吹动、贴着漆面滑行的水珠
+- `apps/web/src/floor.js` 地面积液（锈水 / 泡沫 / 水）
+- `apps/web/src/particles.js` 喷雾、水柱、滴落用的实例化粒子
+- `apps/web/src/room.js` 洗车房、灯光、药剂墙；`apps/web/src/props.js` 场景陈设；`src/models.js` 药剂瓶和工具模型
+- `apps/web/src/audio.js` 程序化音效
+- `apps/web/src/main.js` 相机与快速视角、输入、工具、流程与 UI
+- `apps/web/tools/convert-laya.mjs` 把 LayaAir 3 资源包（`.lh/.lm/.lmat`）转成 glTF
 
 ## 许可
 
 本项目**不是开源软件**，采用仅限学习与交流的非商业许可，完整条款见 [LICENSE](LICENSE)：
 
 - **原创代码与内容**：仅可用于个人学习研究、非营利教学和非商业技术交流；禁止商用；除作者的官方演示外禁止公开部署运营；非商业再分发须保留本协议。
-- **第三方资源**：`public/cars/carconcept.glb` 适用 CC BY 4.0（署名 Eric Chadwick / Darmstadt Graphics Group），`public/draco/` 适用 Apache 2.0。
-- **用户自备车辆**（车库上传、本地 `public/car/`）：不属于本仓库，使用者自行负责其版权，不得提交或公开部署。
+- **第三方资源**：`apps/web/public/cars/carconcept.glb` 适用 CC BY 4.0（署名 Eric Chadwick / Darmstadt Graphics Group），`apps/web/public/draco/` 适用 Apache 2.0。
+- **用户自备车辆**（车库上传、本地 `apps/web/public/car/`）：不属于本仓库，使用者自行负责其版权，不得提交或公开部署。
 - 场景中的「净界 DETAIL LAB」等品牌和产品均为虚构。

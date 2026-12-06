@@ -3,5 +3,10 @@ dist
 .DS_Store
 
 # Local-only vehicle packs (third-party rights, never committed)
-public/car/
+apps/web/public/car/
 .claude/
+
+# iOS
+build/
+*.xcuserstate
+xcuserdata/
