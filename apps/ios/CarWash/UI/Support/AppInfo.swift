@@ -8,6 +8,9 @@ enum AppName {
     static let key = "AppName"
 
     static var display: String { String(localized: "AppName") }
+
+    /// 打满泡沫，慢慢洗干净一台车。
+    static var tagline: String { String(localized: "打满泡沫，慢慢洗干净一台车。") }
 }
 
 enum AppInfo {

@@ -20,6 +20,8 @@ struct AboutView: View {
                     }
                 } header: {
                     Text(AppName.display)
+                } footer: {
+                    Text(AppName.tagline)
                 }
 
                 Section {

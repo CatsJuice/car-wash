@@ -306,7 +306,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Brush · Tire Dressing"
+            "value": "Dressing Brush · Tire Dressing"
           }
         },
         "zh-Hans": {
@@ -342,7 +342,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Done!"
+            "value": "Ready to Hand Over!"
           }
         },
         "zh-Hans": {
@@ -1012,7 +1012,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Added — driving it into the bay…"
+            "value": "Added. Driving it into the bay…"
           }
         },
         "zh-Hans": {
@@ -1219,6 +1219,24 @@
       },
       "comment": "Hint"
     },
+    "打满泡沫，慢慢洗干净一台车。": {
+      "comment": "About page: tagline under the app name",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foam it up. Wash it clean. Take your time."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打满泡沫，慢慢洗干净一台车。"
+          }
+        }
+      }
+    },
     "换回默认车辆": {
       "extractionState": "manual",
       "localizations": {
@@ -1329,7 +1347,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show Interface"
+            "value": "Show Controls"
           }
         },
         "zh-Hans": {
@@ -1454,7 +1472,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Contact Wash"
+            "value": "Hand Wash"
           }
         },
         "zh-Hans": {
@@ -1544,7 +1562,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gun + Foam Lance · Shampoo"
+            "value": "Water Gun + Foam Cannon · Shampoo"
           }
         },
         "zh-Hans": {
@@ -1562,7 +1580,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gun + Foam Lance · Pre-wash"
+            "value": "Water Gun + Foam Cannon · Pre-wash"
           }
         },
         "zh-Hans": {
@@ -1722,7 +1740,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Interface hidden · double-tap with two fingers to show"
+            "value": "Controls hidden · Double-tap with two fingers to show"
           }
         },
         "zh-Hans": {
@@ -1757,13 +1775,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preparing the Wash Bay"
+            "value": "Getting Foamwork Ready"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "精洗工位准备中"
+            "value": "泡沫车间准备中"
           }
         }
       },
@@ -1775,7 +1793,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Detailing Steps"
+            "value": "Wash Steps"
           }
         },
         "zh-Hans": {
@@ -1793,7 +1811,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Detailing steps, all done, time %1$lld min %2$lld s"
+            "value": "Wash steps, all done, time %1$lld min %2$lld s"
           }
         },
         "zh-Hans": {
@@ -1811,7 +1829,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Detailing steps, step %1$lld of %2$lld, %3$@, %4$@, time %5$lld min %6$lld s"
+            "value": "Wash steps, step %1$lld of %2$lld, %3$@, %4$@, time %5$lld min %6$lld s"
           }
         },
         "zh-Hans": {
@@ -2059,7 +2077,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wheel Decon"
+            "value": "Iron Removal"
           }
         },
         "zh-Hans": {
@@ -2131,7 +2149,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tire Clean"
+            "value": "Tire Cleaning"
           }
         },
         "zh-Hans": {
@@ -2328,7 +2346,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hide Interface"
+            "value": "Hide Controls"
           }
         },
         "zh-Hans": {
@@ -2399,7 +2417,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pressure Washer · Water"
+            "value": "Water Gun · Plain Water"
           }
         },
         "zh-Hans": {
