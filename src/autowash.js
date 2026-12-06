@@ -30,6 +30,7 @@ const WAX = { tool: 'wax', crew: 'wheels', set: ['tire'], label: '补涂上光',
 const TOUCHUP = { rim: [RINSE_WHEELS], tire: [RINSE_WHEELS, WAX], pre: [RINSE_BODY, TOWEL], main: [RINSE_BODY, TOWEL], dry: [TOWEL], shine: [WAX] };
 const ORDER = ['rim', 'tire', 'pre', 'main', 'dry', 'shine'];
 export const AUTO_SECONDS = PLAN.reduce((s, p) => s + p.dur, 0);
+const rand = (a, b) => a + Math.random() * (b - a);
 
 export class AutoWash {
   // crew: the helpers' hands (see main.js); setTool(hand, id) puts a tool in one; pump(hand) squeezes a sprayer
@@ -40,7 +41,7 @@ export class AutoWash {
     this.wheels = car.wheels; this.collider = car.collider; this.top = car.bounds.max.y;
     this.ray = new THREE.Raycaster(); this.ray.firstHitOnly = true;
     this.active = false; this.elapsed = 0;
-    this.workers = crew.map((hand) => ({ hand, passes: null, reached: new Set(), hit: { point: new THREE.Vector3(), face: { normal: new THREE.Vector3(0, 1, 0) } }, path: [], done: 0, on: false, pumpT: 0, side: 1 }));
+    this.workers = crew.map((hand) => ({ hand, passes: null, reached: new Set(), shake: 0, reach: 0.75, height: 1.7, hit: { point: new THREE.Vector3(), face: { normal: new THREE.Vector3(0, 1, 0) } }, path: [], done: 0, on: false, pumpT: 0, side: 1 }));
     this.cache = {};
   }
 
@@ -69,14 +70,15 @@ export class AutoWash {
   // Body work, one helper per side: horizontal passes walking round their half of the car (nose, flank, tail) at one
   // height, then lengthwise passes over the bonnet, roof and boot. Going 'up' is sills first and the top last;
   // 'down' is the reverse. Each pass knows its length, so the helper moves at a steady pace.
+  // No two helpers (and no two runs) are alike: row heights, where they start and how far they stand all vary a little.
   passes(side, dir) {
     const c = this.center, hx = this.half.x, zf = c.z - this.half.z, zb = c.z + this.half.z, top = this.top;
     const lows = [], tops = [];
-    for (let y = 0.18; y < top * 0.66; y += 0.27) lows.push({ kind: 'low', y });
-    for (const k of [0.82, 0.55, 0.28, 0.04]) tops.push({ kind: 'top', x: c.x + side * hx * k });
+    for (let y = rand(0.15, 0.21); y < top * 0.66; y += rand(0.24, 0.29)) lows.push({ kind: 'low', y });
+    for (const k of [0.82, 0.55, 0.28, 0.04]) tops.push({ kind: 'top', x: c.x + side * hx * (k + rand(-0.04, 0.04)) });
     const out = dir > 0 ? [...lows, ...tops] : [...tops.reverse(), ...lows.reverse()];
-    const ring = 2 * (hx + 0.75) + (zb - zf + 1.8);
-    out.forEach((p, i) => { p.len = p.kind === 'low' ? ring : zb - zf; p.rev = i & 1; });
+    const ring = 2 * (hx + 0.75) + (zb - zf + 1.8), flip = Math.random() < 0.5 ? 1 : 0;   // nose first or tail first
+    out.forEach((p, i) => { p.len = p.kind === 'low' ? ring : zb - zf; p.rev = (i + flip) & 1; });
     const total = out.reduce((a, p) => a + p.len, 0);
     let at = 0; for (const p of out) { p.f0 = at / total; at += p.len; p.f1 = at / total; }
     return out;
@@ -89,18 +91,18 @@ export class AutoWash {
     const c = this.center, hx = this.half.x, zf = c.z - this.half.z, zb = c.z + this.half.z, s = w.side;
     if (p.kind === 'top') {
       const z = THREE.MathUtils.lerp(zf + 0.05, zb - 0.05, u);
-      w.hand.eye.set(c.x + s * (hx + 0.6), 1.75, z);
-      from.set(p.x, this.top + 0.6, z); to.set(0, -1, 0);
+      w.hand.eye.set(c.x + s * (hx + w.reach - 0.15), w.height, z);
+      from.set(p.x + w.shake * 0.6, this.top + 0.6, z); to.set(0, -1, 0);
       return;
     }
     // round the half-perimeter: across the nose, down the flank, across the tail
-    const X = hx + 0.75, a = X, b = zb - zf + 1.8, d = u * (2 * a + b);
+    const X = hx + w.reach, a = X, b = zb - zf + 1.8, d = u * (2 * a + b);
     let ex, ez;
     if (d < a) { ex = d; ez = zf - 0.9; } else if (d < a + b) { ex = X; ez = zf - 0.9 + (d - a); } else { ex = X - (d - a - b); ez = zb + 0.9; }
-    const ey = p.y < 0.6 ? p.y + 0.12 : p.y + 0.45;
+    const ey = p.y < 0.6 ? p.y + 0.12 : Math.min(w.height, p.y + 0.45);
     w.hand.eye.set(c.x + s * ex, ey, ez);
     from.copy(w.hand.eye);
-    to.set(c.x, p.y, THREE.MathUtils.clamp(ez, zf + 0.8, zb - 0.8)).sub(from).normalize();
+    to.set(c.x, p.y + w.shake, THREE.MathUtils.clamp(ez, zf + 0.8, zb - 0.8)).sub(from).normalize();
   }
 
   // the tool cleans exactly where it is: a stamp at the spot it touches, as strong as it needs to be at this pace
@@ -114,9 +116,10 @@ export class AutoWash {
     const a = 1 - Math.exp(-dt * 30);
     w.hit.point.lerp(h.point, a); w.hit.face.normal.lerp(n, a).normalize();
     if (!stamp) return;
-    const P = w.passes, p = P.find((q) => f < q.f1) || P[P.length - 1];
-    const speed = p.len / ((p.f1 - p.f0) * ph.dur), R = 0.24;
-    this.wash.apply(h.point, R, ph.mode, ph.s * 1.6 * speed * dt / (2 * R));
+    // as strong as it needs to be for the ground covered this frame, however fast or slow the helper is going
+    const P = w.passes, p = P.find((q) => f < q.f1) || P[P.length - 1], R = 0.24;
+    const moved = Math.max(0, f - w.lastF) * p.len / (p.f1 - p.f0); w.lastF = f;
+    this.wash.apply(h.point, R, ph.mode, ph.s * 1.6 * moved / (2 * R));
     // note what has been reached, so only the leftovers get filled in at the end
     const g = 0.12, k = Math.ceil(R * 0.8 / g), cx = Math.round(h.point.x / g), cy = Math.round(h.point.y / g), cz = Math.round(h.point.z / g);
     for (let i = -k; i <= k; i++) for (let j = -k; j <= k; j++) for (let l = -k; l <= k; l++) w.reached.add(`${cx + i},${cy + j},${cz + l}`);
@@ -167,7 +170,11 @@ export class AutoWash {
     this.t = 0;
     const paths = this.assign(ph);
     this.workers.forEach((w, i) => {
-      w.path = paths[i]; w.done = 0; w.on = w.path.length > 0; w.pumpT = Math.random() * 0.2;
+      w.path = paths[i]; w.done = 0; w.on = w.path.length > 0; w.pumpT = Math.random() * 0.3;
+      // this helper's way of doing this step: a late start, their own pace, speeding up and slowing down as they go
+      w.delay = rand(0, 0.9); w.pace = rand(0.84, 1.08); w.lastF = 0; w.finished = false;
+      w.wob = { a: rand(0.2, 0.45), k: rand(1.2, 3.2), ph: rand(0, 6.283) }; w.shakePh = rand(0, 100);
+      w.reach = rand(0.6, 0.9); w.height = rand(1.62, 1.8);
       w.hand.rig.visible = w.hand.contact.visible = w.on;
       if (!w.on) return;
       this.setTool(w.hand, ph.tool);
@@ -180,28 +187,40 @@ export class AutoWash {
   get label() { return this.phase?.label || ''; }
 
   // use(hand, hit, using): the hand's tool is used at `hit` this frame
+  // progress through the step for one helper: starts late, goes at their own pace, unevenly
+  progressOf(w, t, dur) {
+    const x = THREE.MathUtils.clamp((t - w.delay) / (dur * w.pace), 0, 1), { a, k, ph } = w.wob, K = 2 * Math.PI * k;
+    const g = x + a / K * (Math.sin(K * x + ph) - Math.sin(ph) - x * (Math.sin(K + ph) - Math.sin(ph)));
+    return { x, f: THREE.MathUtils.clamp(g, 0, 1) };
+  }
+
+  // use(hand, hit, using): the hand's tool is used at `hit` this frame
   update(dt, use) {
     if (!this.active || !this.phase) return;
     const ph = this.phase;
     this.t += dt; this.elapsed += dt;
-    const f = Math.min(1, this.t / ph.dur);
+    let all = true;
     for (const w of this.workers) {
       if (!w.on) continue;
-      const P = w.path, n = P.length;
+      const P = w.path, n = P.length, { x, f } = this.progressOf(w, this.t, ph.dur);
+      const working = x > 0 && x < 1;
+      if (x < 1) all = false;
+      w.shake = Math.sin(this.t * 1.7 + w.shakePh) * 0.018 + Math.sin(this.t * 4.3 + w.shakePh * 2) * 0.008;   // an unsteady hand
       if (ph.crew === 'sides') {
-        this.sweep(w, f, dt, ph);
-        // at the very end, a dose for whatever the passes could not reach (underneath, deep in the arches)
-        if (f >= 1) for (const q of P) { const g = 0.12; if (!w.reached.has(`${Math.round(q.p.x / g)},${Math.round(q.p.y / g)},${Math.round(q.p.z / g)}`)) this.wash.apply(q.p, ph.r, ph.mode, ph.s); }
+        this.sweep(w, f, dt, ph, working);
+        // done: a dose for whatever the passes could not reach (underneath, deep in the arches)
+        if (x >= 1 && !w.finished) for (const q of P) { const g = 0.12; if (!w.reached.has(`${Math.round(q.p.x / g)},${Math.round(q.p.y / g)},${Math.round(q.p.z / g)}`)) this.wash.apply(q.p, ph.r, ph.mode, ph.s); }
       } else {
         // every point whose turn has come gets its full dose
-        const upto = f >= 1 ? n : Math.min(n, Math.floor(f * n) + 1);
+        const upto = x >= 1 ? n : Math.min(n, Math.floor(f * n) + (x > 0 ? 1 : 0));
         while (w.done < upto) { const q = P[w.done++]; this.wash.apply(q.p, ph.r, ph.mode, ph.s); }
         this.aimWheel(w, f, dt);
       }
-      if (ph.pump && (w.pumpT -= dt) <= 0) { w.pumpT = 0.22 + Math.random() * 0.06; this.pump(w.hand); }
-      use(w.hand, w.hit, !ph.pump);
+      if (x >= 1) w.finished = true;
+      if (ph.pump && working && (w.pumpT -= dt) <= 0) { w.pumpT = rand(0.2, 0.34); this.pump(w.hand); }
+      use(w.hand, w.hit, working && !ph.pump);
     }
-    if (f >= 1) this.next();
+    if (all) this.next();
   }
 
   // at a wheel: work through the path point by point, moving the tool there smoothly
@@ -216,6 +235,6 @@ export class AutoWash {
     }
     const c = this.wheels[w.wheel ?? 0].center, ctr = this.center;
     const sx = Math.sign(c.x - ctr.x) || 1, sz = Math.sign(c.z - ctr.z) || 1;
-    w.hand.eye.set(c.x + sx * 0.95, c.y + 0.45, c.z + sz * 0.3);   // crouched beside their wheel
+    w.hand.eye.set(c.x + sx * (w.reach + 0.2), c.y + 0.45 + w.shake * 3, c.z + sz * (w.reach - 0.45));   // crouched beside their wheel
   }
 }
