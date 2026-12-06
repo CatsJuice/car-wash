@@ -206,9 +206,10 @@ export function makeGun({ hose = true } = {}) {
   const tip = new THREE.Object3D(); tip.position.z = 0.045; nozzle.add(tip);
   const pa = makePAPot(null); pa.position.z = 0.49; pa.visible = false; g.add(pa);
   g.userData = { nozzleWater: tip, nozzleFoam: pa.userData.nozzle, pa, waterTip: nozzle };
-  g.userData.setFoam = (chemId) => {
+  // liquid: the colour in the pot (defaults to the chemical's own)
+  g.userData.setFoam = (chemId, liquid) => {
     pa.visible = !!chemId; nozzle.visible = !chemId;
-    if (chemId) pa.userData.liquid.color.set(CHEMS[chemId].liquid);
+    if (chemId) pa.userData.liquid.color.set(liquid ?? CHEMS[chemId].liquid);
     g.userData.nozzle = chemId ? pa.userData.nozzle : tip;
   };
   g.userData.setFoam(null);

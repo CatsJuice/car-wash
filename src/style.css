@@ -145,3 +145,30 @@ body.auto #auto { display: grid; }
 body.auto #hint { display: none; }
 body.auto #toolbar { pointer-events: none; }
 body.hud-off #auto, body.cinema #auto { opacity: 0; pointer-events: none; }
+
+/* auto wash speed flyout */
+.auto-entry { position: relative; display: grid; }
+.auto-entry > button em { font-style: normal; margin-left: auto; padding-left: 8px; font-size: 10.5px; color: var(--dim); }
+.auto-menu { position: absolute; top: -6px; right: calc(100% + 10px); width: 236px; padding: 6px; display: none; gap: 2px; border-radius: 12px; }
+.auto-menu::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: 12px; }   /* bridge the gap so hover is not lost */
+.auto-entry:hover .auto-menu, .auto-menu:focus-within { display: grid; }
+.auto-menu h5 { margin: 2px 6px 4px; font-size: 11px; font-weight: 500; color: var(--dim); letter-spacing: 0.06em; }
+#views .auto-menu button { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; padding: 6px 9px; text-align: left; border-radius: 8px; }
+.auto-menu .nm { font-weight: 600; font-size: 12px; }
+.auto-menu .tm { color: var(--accent); font-size: 11px; font-variant-numeric: tabular-nums; }
+.auto-menu .ds { grid-column: 1 / -1; color: var(--dim); font-size: 10.5px; }
+#views .auto-menu button.on { background: rgba(143, 179, 156, 0.18); }
+body.auto .auto-menu { display: none !important; }
+
+/* foam colour menu above the pre-wash / shampoo items */
+.item-wrap { position: relative; display: grid; }
+.item .dot { position: absolute; top: 5px; left: 6px; width: 6px; height: 6px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); }
+.foam-menu { position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); padding: 7px 8px 8px; display: none; border-radius: 12px; white-space: nowrap; }
+.foam-menu::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px; }   /* keeps the hover across the gap */
+.item-wrap:hover .foam-menu { display: block; }
+.foam-menu h5 { margin: 0 2px 6px; font-size: 10.5px; font-weight: 500; color: var(--dim); }
+.foam-menu .sw { display: flex; gap: 3px; }
+.foam-menu button { display: grid; justify-items: center; gap: 3px; padding: 5px 6px 4px; background: transparent; border-color: transparent; border-radius: 8px; font-size: 10.5px; color: var(--dim); }
+.foam-menu button i { width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25) inset; }
+.foam-menu button.on { background: rgba(143, 179, 156, 0.2); color: var(--text); }
+.foam-menu button.on i { box-shadow: 0 0 0 2px var(--accent); }

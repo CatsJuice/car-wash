@@ -5,6 +5,7 @@ import * as THREE from 'three';
 export const washUniforms = {
   uWash: { value: null },
   uWash2: { value: null },
+  uWash3: { value: null },
   uWashMin: { value: new THREE.Vector3() },
   uWashInv: { value: new THREE.Vector3(1, 1, 1) },
   uTime: { value: 0 },
@@ -29,6 +30,7 @@ const PARS = /* glsl */ `
 precision highp sampler3D;
 uniform sampler3D uWash;
 uniform sampler3D uWash2;
+uniform sampler3D uWash3;
 uniform vec3 uWashMin;
 uniform vec3 uWashInv;
 uniform float uTime;
@@ -63,6 +65,7 @@ vec3 wP = vWashPos;
 vec3 wUvw = (wP-uWashMin)*uWashInv;
 vec4 wS = texture(uWash, wUvw);
 vec4 wT = texture(uWash2, wUvw);
+vec3 wTint = texture(uWash3, wUvw).rgb;   // foam colour
 float wDirtV=wS.r, wFoamV=wS.g, wWetV=wS.b, wChemV=wS.a, wIronV=wT.r, wRedV=wT.g, wGrimeV=wT.b;
 vec3 wNg = wSafeN(cross(dFdx(wP), dFdy(wP)), vec3(0.,1.,0.));
 float wSteep = sqrt(max(0., 1.-wNg.y*wNg.y));
@@ -275,7 +278,7 @@ const COLOR = /* glsl */ `
   vec3 blood = mix(vec3(0.17,0.006,0.014), vec3(0.045,0.0,0.004), smoothstep(0.25,0.85,wRedV*(0.6+0.7*wRun)));
   diffuseColor.rgb = mix(diffuseColor.rgb, blood, wRed*0.95);
   // foam, tinted by the grime it has picked up
-  vec3 foamCol = mix(vec3(0.66,0.65,0.66), vec3(0.93,0.915,0.89), smoothstep(0.76,1.,wFoamShade));
+  vec3 foamCol = mix(vec3(0.66,0.65,0.66), vec3(0.93,0.915,0.89), smoothstep(0.76,1.,wFoamShade)) * wTint;
   #if WASH_KIND == 3
     vec3 grime = vec3(0.50,0.36,0.14);
   #else

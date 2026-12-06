@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>声音素材调试 · Car Wash</title>
+    <style>
+      :root { --bg: #0b0c0e; --panel: #15171b; --line: rgba(255,255,255,.09); --text: #eef1f4; --dim: #98a1ab; --accent: #8fb39c; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.55 "PingFang SC", "Helvetica Neue", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+      main { max-width: 980px; margin: 0 auto; padding: 28px 20px 120px; }
+      h1 { font-size: 20px; letter-spacing: .06em; margin: 0 0 4px; }
+      .sub { color: var(--dim); margin: 0 0 22px; }
+      .bar { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); margin-bottom: 26px; position: sticky; top: 10px; z-index: 2; }
+      .bar label { display: flex; gap: 8px; align-items: center; color: var(--dim); }
+      section { margin-bottom: 30px; }
+      section h2 { font-size: 15px; margin: 0 0 2px; }
+      section .hint { color: var(--dim); margin: 0 0 12px; font-size: 12px; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+      .card { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 12px 13px; display: grid; gap: 8px; align-content: start; }
+      .card.picked { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+      .card .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+      .card b { font-size: 13.5px; }
+      .card p { margin: 0; color: var(--dim); font-size: 12px; }
+      .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      button { font: inherit; color: var(--text); background: rgba(255,255,255,.07); border: 1px solid var(--line); border-radius: 8px; padding: 5px 12px; cursor: pointer; user-select: none; }
+      button:hover { background: rgba(255,255,255,.13); }
+      button.on { background: var(--accent); color: #0d1410; border-color: transparent; font-weight: 600; }
+      .pick { display: flex; gap: 5px; align-items: center; color: var(--dim); font-size: 12px; cursor: pointer; }
+      input[type=range] { width: 120px; accent-color: var(--accent); }
+      .out { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(21,23,27,.95); display: flex; gap: 12px; align-items: center; max-width: 94vw; }
+      .out code { color: var(--accent); font-size: 12.5px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>声音素材调试</h1>
+      <p class="sub">每种声音都是现场合成的（没有音频文件）。「当前版本」是游戏里现在用的，其余是备选。挑好后点底部「复制选择」发给我。</p>
+      <div class="bar">
+        <label>总音量 <input id="vol" type="range" min="0" max="1.5" step="0.01" value="0.9" /></label>
+        <label><input id="rapid" type="checkbox" /> 喷壶连点（每 0.28 秒一下）</label>
+        <button id="stop">全部停止</button>
+      </div>
+      <div id="groups"></div>
+    </main>
+    <div class="out"><span>当前选择：</span><code id="summary">（还没选）</code><button id="copy">复制选择</button></div>
+    <script type="module" src="/src/soundlab.js"></script>
+  </body>
+</html>

@@ -1,4 +1,4 @@
-// Auto wash: a crew of helpers runs the whole detailing routine in under two minutes by working in parallel -
+// Auto wash: a crew of helpers runs the whole detailing routine (two to ten minutes, see TIERS) by working in parallel -
 // four on the wheels at once, two down the sides of the body. Nothing is sped up and the camera stays the player's.
 // Each helper walks a path over their share of the car and really uses the tool at the point they aim at (same code
 // as the player's hand); on top of that each point of the path gets a full dose, so nothing is missed.
@@ -29,7 +29,28 @@ const TOWEL = { tool: 'towel', crew: 'sides', set: ['body'], rows: 'down', label
 const WAX = { tool: 'wax', crew: 'wheels', set: ['tire'], label: '补涂上光', dur: 2, mode: MODE.DRESS, r: 0.12, s: 1.5, sp: 0.1 };
 const TOUCHUP = { rim: [RINSE_WHEELS], tire: [RINSE_WHEELS, WAX], pre: [RINSE_BODY, TOWEL], main: [RINSE_BODY, TOWEL], dry: [TOWEL], shine: [WAX] };
 const ORDER = ['rim', 'tire', 'pre', 'main', 'dry', 'shine'];
-export const AUTO_SECONDS = PLAN.reduce((s, p) => s + p.dur, 0);
+// steps only the slower tiers take the time for
+const EXTRA = {
+  wheelRinse: { after: 'tbrush', step: { tool: 'gun', crew: 'wheels', set: ['rim', 'tire'], label: '四人逐个冲洗轮毂轮胎', dur: 6, mode: MODE.WATER, r: 0.16, s: 1.2, sp: 0.1 } },
+  mitt2: { after: 'mitt', step: { tool: 'mitt', crew: 'sides', set: ['body'], rows: 'down', label: '两人第二遍手套细搓', dur: 12, mode: MODE.MITT, r: 0.3, s: 0.6, sp: 0.26 } },
+  towel2: { after: 'towel', step: { tool: 'towel', crew: 'sides', set: ['body'], rows: 'down', label: '两人第二遍毛巾细擦', dur: 10, mode: MODE.TOWEL, r: 0.3, s: 0.8, sp: 0.28 } },
+};
+// Wash speeds. Slower ones are not just slowed down: passes are closer together (detail) and there are extra steps.
+export const TIERS = [
+  { id: 'fast', name: '极速', desc: '一遍过，赶时间', scale: 1, detail: 1, extras: [] },
+  { id: 'std', name: '标准', desc: '行距更密，动作放慢', scale: 2, detail: 1.3, extras: [] },
+  { id: 'fine', name: '细致', desc: '单独冲轮毂，毛巾擦两遍', scale: 3, detail: 1.6, extras: ['wheelRinse', 'towel2'] },
+  { id: 'full', name: '精细', desc: '再加一遍手套细搓，最密的行距', scale: 4.5, detail: 2, extras: ['wheelRinse', 'mitt2', 'towel2'] },
+];
+export function buildPlan(tier) {
+  const T = TIERS[tier] || TIERS[0], out = [];
+  for (const st of PLAN) {
+    out.push({ ...st, dur: st.dur * T.scale });
+    for (const k of T.extras) if (EXTRA[k].after === st.tool && !out.some((o) => o.label === EXTRA[k].step.label)) out.push({ ...EXTRA[k].step, dur: EXTRA[k].step.dur * T.scale });
+  }
+  return out;
+}
+export const planSeconds = (tier) => buildPlan(tier).reduce((s, p) => s + p.dur, 0);
 const rand = (a, b) => a + Math.random() * (b - a);
 
 export class AutoWash {
@@ -74,8 +95,9 @@ export class AutoWash {
   passes(side, dir) {
     const c = this.center, hx = this.half.x, zf = c.z - this.half.z, zb = c.z + this.half.z, top = this.top;
     const lows = [], tops = [];
-    for (let y = rand(0.15, 0.21); y < top * 0.66; y += rand(0.24, 0.29)) lows.push({ kind: 'low', y });
-    for (const k of [0.82, 0.55, 0.28, 0.04]) tops.push({ kind: 'top', x: c.x + side * hx * (k + rand(-0.04, 0.04)) });
+    const D = this.detail || 1, nTop = Math.round(4 * D);
+    for (let y = rand(0.15, 0.21); y < top * 0.66; y += rand(0.24, 0.29) / D) lows.push({ kind: 'low', y });
+    for (let i = 0; i < nTop; i++) tops.push({ kind: 'top', x: c.x + side * hx * (0.84 - 0.8 * i / Math.max(1, nTop - 1) + rand(-0.03, 0.03)) });
     const out = dir > 0 ? [...lows, ...tops] : [...tops.reverse(), ...lows.reverse()];
     const ring = 2 * (hx + 0.75) + (zb - zf + 1.8), flip = Math.random() < 0.5 ? 1 : 0;   // nose first or tail first
     out.forEach((p, i) => { p.len = p.kind === 'low' ? ring : zb - zf; p.rev = (i + flip) & 1; });
@@ -151,8 +173,9 @@ export class AutoWash {
   }
 
   // ---------- run ----------
-  start() {
-    this.queue = PLAN.slice(); this.touchups = 0;
+  start(tier = 0) {
+    this.tier = tier; this.detail = (TIERS[tier] || TIERS[0]).detail;
+    this.queue = buildPlan(tier); this.total = planSeconds(tier); this.touchups = 0;
     this.active = true; this.elapsed = 0;
     this.next();
   }

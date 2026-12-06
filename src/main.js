@@ -17,7 +17,7 @@ import { Beads } from './beads.js';
 import { FoamDrips } from './drips.js';
 import { Sound } from './audio.js';
 import * as P from './models.js';
-import { AutoWash, AUTO_SECONDS } from './autowash.js';
+import { AutoWash, TIERS, planSeconds } from './autowash.js';
 
 const $ = (s) => document.querySelector(s);
 const canvas = $('#view');
@@ -55,7 +55,7 @@ const LOADOUTS = {
   shampoo: { model: 'gun', foam: 'shampoo', type: 'spray', mode: MODE.SHAMPOO, radius: 0.16, rate: 2.0, fx: 'foam', sound: 'foam', standoff: 0.85, reach: 0.57, side: 0.42, drop: 0.24, active: ['shampoo', 'gun'], title: '水枪 + PA 壶 · 正洗液', tip: '打满厚泡沫，趁它还没流光，用<b>洗车手套</b>从上到下来回搓。' },
   gun: { model: 'gun', type: 'spray', mode: MODE.WATER, radius: 0.078, rate: 2.6, fx: 'water', sound: 'water', standoff: 0.65, reach: 0.5, side: 0.42, drop: 0.24, active: ['gun'], title: '高压水枪 · 清水', tip: '扇形高压水刀：从上往下冲，泡沫、泥沙和药剂会被水带着流到地上。' },
   mitt: { model: 'mitt', type: 'contact', mode: MODE.MITT, radius: 0.17, rate: 2.4, sound: 'scrub', active: ['mitt'], title: '洗车手套', tip: '在<b>有泡沫</b>的漆面上<b>来回搓</b>，手套会把泡沫连同污垢一起带走；没预洗就擦会带着泥沙划伤车漆。' },
-  tbrush: { model: 'tbrush', type: 'contact', mode: MODE.TBRUSH, radius: 0.1, rate: 2.6, sound: 'scrub', active: ['tbrush'], title: '轮胎刷', tip: '来回刷有泡沫的<b>轮胎</b>，泡沫<b>变黄</b>说明脏污被带出来了，然后冲净。' },
+  tbrush: { model: 'tbrush', type: 'contact', mode: MODE.TBRUSH, radius: 0.1, rate: 2.6, sound: 'brush', active: ['tbrush'], title: '轮胎刷', tip: '来回刷有泡沫的<b>轮胎</b>，泡沫<b>变黄</b>说明脏污被带出来了，然后冲净。' },
   blower: { model: 'blower', type: 'spray', mode: MODE.BLOW, radius: 0.26, rate: 1.5, fx: 'air', sound: 'air', standoff: 0.4, reach: 0.44, side: 0.26, drop: 0.16, active: ['blower'], title: '大风枪', tip: '水珠会被风<b>推着在漆面上跑</b>：顺着一个方向把它们赶到车身边缘或缝隙才算吹掉。' },
   towel: { model: 'towel', type: 'contact', mode: MODE.TOWEL, radius: 0.3, rate: 2.0, sound: 'wipe', active: ['towel'], title: '大毛巾', tip: '平铺拖动收水，一遍带走残留水珠。' },
   wax: { model: 'wax', type: 'contact', mode: MODE.DRESS, radius: 0.1, rate: 2.4, sound: 'wipe', active: ['wax', 'shine'], title: '上蜡刷 · 轮胎上光剂', tip: '在<b>洗净吹干</b>的轮胎胎壁上均匀涂抹，黑亮如新。' },
@@ -71,13 +71,48 @@ const STEPS = [
   { key: 'shine', name: '轮胎上光', desc: '上蜡刷蘸上光剂涂抹胎壁', use: ['shine', 'wax'] },
 ];
 
+// ---------- foam colours ----------
+// tint: what white lather turns into (0..255 rgb, multiplied in by the paint shader); liquid: what is in the PA pot
+const FOAM_COLORS = [
+  { id: 'white', name: '白色', tint: [255, 255, 255], swatch: '#f1f1ee' },
+  { id: 'pink', name: '粉红', tint: [255, 150, 192], swatch: '#ff8fbf', liquid: 0xff5fa2 },
+  { id: 'green', name: '绿色', tint: [150, 236, 150], swatch: '#8fe88f', liquid: 0x3fcf5f },
+  { id: 'yellow', name: '黄色', tint: [255, 230, 118], swatch: '#ffe27a', liquid: 0xf2cc1f },
+  { id: 'purple', name: '紫色', tint: [192, 150, 255], swatch: '#bf98ff', liquid: 0x8f5cff },
+];
+const foamColor = Object.assign({ pre: 'white', shampoo: 'white' }, JSON.parse(localStorage.getItem('foamColor') || '{}'));
+const foamOf = (key) => FOAM_COLORS.find((c) => c.id === foamColor[key]) || FOAM_COLORS[0];
+function setFoamColor(key, id) {
+  foamColor[key] = id; localStorage.setItem('foamColor', JSON.stringify(foamColor));
+  if (wash) wash.foamTint[key] = foamOf(key).tint;
+  // whoever is holding that lance gets the new colour in the pot
+  for (const h of hands) if (h.current?.foam === key) h.models.gun?.userData.setFoam(key, foamOf(key).liquid);
+  document.querySelectorAll(`.foam-menu[data-key=${key}] button`).forEach((b) => b.classList.toggle('on', b.dataset.id === id));
+  const dot = itemEls[key]?.querySelector('.dot'); if (dot) dot.style.background = foamOf(key).swatch;
+}
+
 // ---------- UI ----------
 const itemEls = {};
 for (const it of ITEMS) {
   const b = document.createElement('button'); b.className = 'item';
   b.innerHTML = `<kbd>${it.key}</kbd><span class="ico">${it.ico}</span><span class="lbl">${it.label}</span>`;
   b.onclick = () => { if (!auto?.active) select(it.id); };
-  $(it.kind === 'chem' ? '#chem-row' : '#tool-row').appendChild(b); itemEls[it.id] = b;
+  let el = b;
+  if (it.id === 'pre' || it.id === 'shampoo') {
+    // hover: a menu above to pick the foam colour
+    el = document.createElement('div'); el.className = 'item-wrap';
+    const menu = document.createElement('div'); menu.className = 'foam-menu panel'; menu.dataset.key = it.id;
+    menu.innerHTML = `<h5>${it.label}泡沫颜色</h5><div class="sw"></div>`;
+    for (const c of FOAM_COLORS) {
+      const o = document.createElement('button'); o.dataset.id = c.id; o.title = c.name;
+      o.innerHTML = `<i style="background:${c.swatch}"></i><span>${c.name}</span>`;
+      o.onclick = (e) => { e.stopPropagation(); setFoamColor(it.id, c.id); o.blur(); };
+      menu.querySelector('.sw').appendChild(o);
+    }
+    b.insertAdjacentHTML('beforeend', '<i class="dot"></i>');
+    el.append(menu, b);
+  }
+  $(it.kind === 'chem' ? '#chem-row' : '#tool-row').appendChild(el); itemEls[it.id] = b;
 }
 const stepEls = STEPS.map((s) => {
   const li = document.createElement('li');
@@ -134,9 +169,28 @@ for (const v of VIEWS) {
   $('#views').appendChild(Object.assign(document.createElement('i'), { className: 'sep' }));
   const b = document.createElement('button'); b.className = 'cine-btn'; b.innerHTML = '<kbd>P</kbd>欣赏模式'; b.title = '欣赏模式（P）：自动运镜，Esc 退出';
   b.onclick = () => { enterShowcase(); b.blur(); }; $('#views').appendChild(b);
-  const a = document.createElement('button'); a.className = 'cine-btn'; a.innerHTML = '<kbd>O</kbd>自动洗车'; a.title = `自动洗车（O）：约 ${Math.round(AUTO_SECONDS)} 秒走完全部流程，Esc 停止`;
-  a.onclick = () => { startAuto(); a.blur(); }; $('#views').appendChild(a);
+  // auto wash, with a flyout of speeds on hover (it opens towards the screen, the panel sits on the right edge)
+  const wrap = document.createElement('div'); wrap.className = 'auto-entry';
+  const a = document.createElement('button'); a.className = 'cine-btn'; a.title = '自动洗车（O），Esc 停止；悬停选择速度';
+  a.onclick = () => { startAuto(); a.blur(); };
+  const menu = document.createElement('div'); menu.className = 'auto-menu panel';
+  menu.innerHTML = '<h5>洗车速度</h5>';
+  TIERS.forEach((T, i) => {
+    const o = document.createElement('button'); o.dataset.tier = i;
+    o.innerHTML = `<span class="nm">${T.name}</span><span class="tm">约 ${fmtTime(planSeconds(i))}</span><span class="ds">${T.desc}</span>`;
+    o.onclick = () => { setTier(i); startAuto(); o.blur(); };
+    menu.appendChild(o);
+  });
+  wrap.append(a, menu); $('#views').appendChild(wrap);
 }
+function fmtTime(sec) { sec = Math.round(sec); return sec < 120 ? `${sec} 秒` : `${Math.floor(sec / 60)} 分${sec % 60 ? ` ${sec % 60} 秒` : '钟'}`; }
+let autoTier = Math.min(TIERS.length - 1, Math.max(0, +(localStorage.getItem('autoTier') ?? 0) || 0));
+function setTier(i) {
+  autoTier = i; localStorage.setItem('autoTier', String(i));
+  document.querySelector('.auto-entry > button').innerHTML = `<kbd>O</kbd>自动洗车<em>${TIERS[i].name}</em>`;
+  document.querySelectorAll('.auto-menu button').forEach((b) => b.classList.toggle('on', +b.dataset.tier === i));
+}
+setTier(autoTier);
 const fly = { t: 1, dur: 0.85, fromT: new THREE.Vector3(), toT: new THREE.Vector3(), fromS: new THREE.Spherical(), toS: new THREE.Spherical(), id: null };
 function flyTo(v) {
   if (!v.pos) return;
@@ -215,7 +269,7 @@ function setTool(h, id) {
   const L = h.current = LOADOUTS[id];
   for (const m of Object.values(h.models)) m.visible = false;
   const m = modelOf(h, L.model); m.visible = true;
-  if (L.model === 'gun') m.userData.setFoam(L.foam || null);
+  if (L.model === 'gun') m.userData.setFoam(L.foam || null, L.foam ? foamOf(L.foam).liquid : undefined);
   h.stroke.has = false; h.poseInit = false;
 }
 const me = makeHand();
@@ -247,7 +301,7 @@ canvas.addEventListener('pointerdown', (e) => {
     state.using = true; controls.enabled = false; canvas.setPointerCapture(e.pointerId);
     if (!state.startTime) state.startTime = performance.now();
     // pump sprayers fire once per click
-    if (current.pump && me.pumpCool <= 0 && (!state.finished || state.admire)) { me.pump = 0.13; me.pumpCool = 0.26; me.pumpFresh = true; sound.pulse('mist', 0.2); }
+    if (current.pump && me.pumpCool <= 0 && (!state.finished || state.admire)) { me.pump = 0.13; me.pumpCool = 0.26; me.pumpFresh = true; sound.voice(me)?.pulse('mist'); }
   } else state.down = { x: e.clientX, y: e.clientY };
 });
 canvas.addEventListener('pointermove', setNdc);
@@ -293,22 +347,23 @@ function startAuto() {
   if (!state.startTime) state.startTime = performance.now();
   sound.ensure();
   showHand(me, false); crew.forEach((h) => showHand(h, true));
-  auto.start();
+  auto.start(autoTier);
   document.body.classList.add('auto');
   updateAutoBar();
 }
 function stopAuto(byUser) {
   if (!auto?.active) { document.body.classList.remove('auto'); return; }
-  auto.stop(); sound.set(null);
+  auto.stop(); sound.hush();
   document.body.classList.remove('auto');
   crew.forEach((h) => showHand(h, false)); showHand(me, true);
   if (byUser) toast('已停止自动洗车，可以接着手动洗');
 }
 function updateAutoBar() {
   if (!auto?.active) return;
-  $('#auto-label').textContent = auto.label;
-  $('#auto-bar i').style.width = Math.min(100, auto.elapsed / AUTO_SECONDS * 100) + '%';
-  $('#auto-time').textContent = Math.max(0, Math.ceil(AUTO_SECONDS - auto.elapsed)) + 's';
+  $('#auto-label').textContent = `${TIERS[auto.tier].name} · ${auto.label}`;
+  $('#auto-bar i').style.width = Math.min(100, auto.elapsed / auto.total * 100) + '%';
+  const left = Math.max(0, Math.ceil(auto.total - auto.elapsed));
+  $('#auto-time').textContent = left >= 60 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : left + 's';
 }
 $('#auto-stop').onclick = (e) => { stopAuto(true); e.currentTarget.blur(); };
 
@@ -321,7 +376,7 @@ function enterShowcase() {
   stopFly(); keys.clear();
   cine.saved = { pos: camera.position.toArray(), target: controls.target.toArray() };
   if (!showcase.start($('#cine-fade'))) return;
-  state.using = false; controls.enabled = false; sound.set(null);
+  state.using = false; controls.enabled = false; sound.hush();
   rig.visible = contact.visible = false;
   document.body.classList.add('cinema'); cineWake();
 }
@@ -579,6 +634,7 @@ function fireWater(L, dt, dist) {
 
 function fireFoam(L, dt, dist, hasSurface) {
   const HALF = 0.19, v = tmp.b, p = tmp.c, crowd = H === me ? 1 : 0.5;   // two lances at once: each throws a bit less
+  const [tr, tg, tb] = foamOf(L.foam).tint.map((x) => x / 255);
   for (let k = 0; k < 4; k++) {
     v.copy(jetDir).addScaledVector(fanU, k ? rnd(HALF) : 0).addScaledVector(fanW, k ? rnd(HALF) : 0).normalize();
     const h = castNozzle(v, 3);
@@ -590,7 +646,7 @@ function fireFoam(L, dt, dist, hasSurface) {
     const sp = 9 + Math.random() * 4;
     v.copy(jetDir).addScaledVector(fanU, rnd(HALF)).addScaledVector(fanW, rnd(HALF)).normalize().multiplyScalar(sp);
     p.copy(nozzle).addScaledVector(v, Math.random() * dt);
-    particles.emit(p, v, { r: 0.97, g: 0.96, b: 0.94, a: 0.55, size: 0.0025 + Math.random() * 0.005, soft: 0.4, stretch: 0.004, life: dist / sp * 1.05, gravity: 4, grow: 0.02 });
+    particles.emit(p, v, { r: 0.97 * tr, g: 0.96 * tg, b: 0.94 * tb, a: 0.55, size: 0.0025 + Math.random() * 0.005, soft: 0.4, stretch: 0.004, life: dist / sp * 1.05, gravity: 4, grow: 0.02 });
   }
   for (let i = 0; i < 16 * crowd; i++) {
     const sp = 8 + Math.random() * 3, t = Math.random();
@@ -607,7 +663,7 @@ function fireFoam(L, dt, dist, hasSurface) {
   if (hasSurface) for (let i = 0; i < 5; i++) {
     p.copy(aim).addScaledVector(fanU, rnd(HALF * dist)).addScaledVector(fanW, rnd(HALF * dist));
     v.copy(aimN).multiplyScalar(0.3 + Math.random() * 0.7).add(tmp.d.set(rnd(0.8), rnd(0.6), rnd(0.8)));
-    particles.emit(p, v, { r: 1, g: 1, b: 1, a: 0.4, size: 0.02 + Math.random() * 0.03, soft: 0.6, life: 0.3 + Math.random() * 0.3, gravity: 3, drag: 2 });
+    particles.emit(p, v, { r: tr, g: tg, b: tb, a: 0.4, size: 0.02 + Math.random() * 0.03, soft: 0.6, life: 0.3 + Math.random() * 0.3, gravity: 3, drag: 2 });
   }
 }
 
@@ -792,6 +848,7 @@ function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   moveCamera(dt);
+  sound.listen(camera);
   washUniforms.uTime.value = t; floor.uniforms.uTime.value = t;
   if (wash) {
     state.dripBudget = 14;
@@ -800,9 +857,12 @@ function frame() {
     if (!showcase.active) {
       if (auto?.active) { auto.update(dt, (h, hit, using) => useTool(h, dt, t, hit, using, false)); if (state.finished || !auto.active) stopAuto(); }
       else updatePlayer(dt, t);
-      // one loop for the whole bay: the loudest tool in use
-      const lead = hands.find((h) => h.sound);
-      sound.set(lead ? lead.sound : null, lead ? lead.level : 1);
+      // each hand is heard on its own: the player's at the ears, a helper's from where their tool is working
+      for (const h of hands) {
+        const v = sound.voice(h, h !== me); if (!v) break;
+        if (h !== me) v.at(h.aim);
+        v.set(h.sound, h.level);
+      }
     }
     for (const h of hands) { const U = h.sheet.material.uniforms; U.uTime.value = t; U.uOn.value += (h.sheetOn - U.uOn.value) * (1 - Math.exp(-dt * 25)); h.sheet.visible = U.uOn.value > 0.01 && h.rig.visible; }
     washUniforms.uJet.value += (jetOn - washUniforms.uJet.value) * (1 - Math.exp(-dt * (jetOn ? 30 : 9)));
@@ -837,6 +897,7 @@ async function boot() {
   await new Promise((r) => setTimeout(r, 30));
   scene.add(car.car, car.collider);
   wash = new WashState(car, onDrip);
+  for (const k of ['pre', 'shampoo']) setFoamColor(k, foamColor[k]);
   bar.style.width = '92%';
   bakeEnvironment(renderer, scene, [car.car, rig, contact, particles.mesh, drips.mesh, sheets]);
   beads = new Beads(scene, car.collider, {
@@ -851,7 +912,7 @@ async function boot() {
   select('iron');
   auto = new AutoWash({
     wash, car, crew, setTool,
-    pump: (h) => { h.pump = 0.13; h.pumpFresh = true; sound.pulse('mist', 0.12); },
+    pump: (h) => { h.pump = 0.13; h.pumpFresh = true; const v = sound.voice(h, true); if (v) { v.at(h.aim); v.pulse('mist'); } },
   });
   // Build every helper's tools now and compile their shaders while the loading screen is up, so the first time
   // the crew picks up the foam lance mid-wash does not stall a frame.
@@ -868,7 +929,7 @@ async function boot() {
   $('#loading').classList.add('gone');
   // a small snapshot for the garage card, taken right after a real frame has been drawn
   if (!entry.meta.thumb) setTimeout(() => { snapThumb = (url) => setMeta(entry.id, { thumb: url }).catch(() => {}); }, 1200);
-  window.__game = { auto, showcase, THREE, drips, car,wash, floor, beads, particles, select, state, camera, controls, scene, renderer, LOADOUTS, MODE };
+  window.__game = { auto, sound, showcase, THREE, drips, car,wash, floor, beads, particles, select, state, camera, controls, scene, renderer, LOADOUTS, MODE };
 }
 boot().catch((e) => {
   console.error(e);

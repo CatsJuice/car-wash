@@ -1,5 +1,6 @@
 // Voxel wash state wrapped around the car, with a surface-flow simulation.
 // tex1 (0..255): R dirt, G foam, B water, A static chem (body: pre-wash soak, tire: dressing)
+// tex3 (0..255): RGB the colour of the foam here (white is 255,255,255), carried along wherever the foam goes
 // tex2 (0..255): R iron-remover liquid, G how far that liquid has reacted (redness), B grime carried by the foam,
 //                 A which way the foam here was last wiped (0 = untouched, see WDIRS in washShader)
 import * as THREE from 'three';
@@ -41,9 +42,11 @@ export class WashState {
       tex.wrapS = tex.wrapT = tex.wrapR = THREE.ClampToEdgeWrapping; tex.unpackAlignment = 1;
       return [new Uint8ClampedArray(buf), tex];
     };
-    [this.data, this.tex] = mk(); [this.data2, this.tex2] = mk();
+    [this.data, this.tex] = mk(); [this.data2, this.tex2] = mk(); [this.data3, this.tex3] = mk();
+    // colour of each foam, 0..255 per channel (set from the foam colour menu)
+    this.foamTint = { pre: [255, 255, 255], shampoo: [255, 255, 255], tire: [255, 255, 255] };
     this.kind = new Uint8Array(this.n);
-    washUniforms.uWash.value = this.tex; washUniforms.uWash2.value = this.tex2;
+    washUniforms.uWash.value = this.tex; washUniforms.uWash2.value = this.tex2; washUniforms.uWash3.value = this.tex3;
     washUniforms.uWashMin.value.copy(this.min);
     washUniforms.uWashInv.value.set(1 / this.size.x, 1 / this.size.y, 1 / this.size.z);
     washUniforms.uWashSize.value.set(this.nx, this.ny, this.nz);
@@ -161,7 +164,7 @@ export class WashState {
   reset() {
     this.mittLoad = 0;
     const D = this.data;
-    this.data2.fill(0);
+    this.data2.fill(0); this.data3.fill(255);
     for (let z = 0; z < this.nz; z++) for (let y = 0; y < this.ny; y++) for (let x = 0; x < this.nx; x++) {
       const i = this.idx(x, y, z), k = this.kind[i];
       const wx = this.min.x + (x + 0.5) * this.vx, wy = this.min.y + (y + 0.5) * this.vy, wz = this.min.z + (z + 0.5) * this.vz;
@@ -230,14 +233,15 @@ export class WashState {
             }
             case MODE.PRE:
               if (!sh) break;
-              if (D[i + 1] < 185) D[i + 1] = Math.min(185, D[i + 1] + a * 1.6);
+              if (D[i + 1] < 185) { const g0 = D[i + 1]; D[i + 1] = Math.min(185, g0 + a * 1.6); this.tint(i, g0, D[i + 1] - g0, this.foamTint.pre); }
               if (D[i + 1] > 110) E[i + 3] = 0;
               D[i + 2] = Math.max(D[i + 2], f * 110);
               if (k < KIND.RIM) D[i + 3] += a * 2.2;
               break;
             case MODE.SHAMPOO:
               if (!sh) break;
-              D[i + 1] += a * 2.2; D[i + 2] = Math.max(D[i + 2], f * 110);
+              { const g0 = D[i + 1]; D[i + 1] += a * 2.2; this.tint(i, g0, D[i + 1] - g0, this.foamTint.shampoo); }
+              D[i + 2] = Math.max(D[i + 2], f * 110);
               if (D[i + 1] > 110) E[i + 3] = 0;
               break;
             case MODE.MITT: {
@@ -256,7 +260,7 @@ export class WashState {
               break;
             }
             case MODE.IRON: if (sh) E[i] += a; break;
-            case MODE.TIRECLEAN: if (sh && D[i + 1] < 235) D[i + 1] = Math.min(235, D[i + 1] + a); break;
+            case MODE.TIRECLEAN: if (sh && D[i + 1] < 235) { const g0 = D[i + 1]; D[i + 1] = Math.min(235, g0 + a); this.tint(i, g0, D[i + 1] - g0, this.foamTint.tire); } break;
             case MODE.TBRUSH:
               if (D[i + 1] > 40) {
                 if (k === KIND.TIRE) { if (D[i] > 10) E[i + 2] += a * 3; D[i] -= a * 2.6; } else if (k === KIND.RIM && D[i] > 100) D[i] = Math.max(100, D[i] - a);
@@ -310,8 +314,20 @@ export class WashState {
     const t = vi + push;
     if (push && t >= 0 && t < this.n && this.shell[t]) {
       const tj = t * 4, gt = D[tj + 1], mv = Math.min(take * carry, 255 - gt);
-      if (mv > 0) { E[tj + 2] = (E[tj + 2] * gt + E[i + 2] * mv) / (gt + mv); D[tj + 1] = gt + mv; }
+      if (mv > 0) { E[tj + 2] = (E[tj + 2] * gt + E[i + 2] * mv) / (gt + mv); this.carry(tj, i, gt, mv); D[tj + 1] = gt + mv; }
     }
+  }
+
+  // foam of colour c (0..255 rgb) added to voxel byte offset i, which held g0 of foam: the colours mix by amount
+  tint(i, g0, add, c) {
+    if (add <= 0) return;
+    const T = this.data3, w = add / (g0 + add);
+    T[i] += (c[0] - T[i]) * w; T[i + 1] += (c[1] - T[i + 1]) * w; T[i + 2] += (c[2] - T[i + 2]) * w;
+  }
+  // mv of foam moving from voxel offset j into voxel offset tj, which held gt
+  carry(tj, j, gt, mv) {
+    const T = this.data3, w = mv / (gt + mv);
+    T[tj] += (T[j] - T[tj]) * w; T[tj + 1] += (T[j + 1] - T[tj + 1]) * w; T[tj + 2] += (T[j + 2] - T[tj + 2]) * w;
   }
 
   update(dt) {
@@ -344,7 +360,7 @@ export class WashState {
             if (carry > 0) D[j + 1] = g0 - carry;
             if (t >= 0) {
               D[tj + 2] += m * 2.5; E[tj] -= m * 0.6;
-              if (carry > 0) { const gt = D[tj + 1], mv = Math.min(carry * 0.8, 255 - gt); if (mv > 0) { E[tj + 2] = (E[tj + 2] * gt + E[j + 2] * mv) / (gt + mv); D[tj + 1] = gt + mv; } }
+              if (carry > 0) { const gt = D[tj + 1], mv = Math.min(carry * 0.8, 255 - gt); if (mv > 0) { E[tj + 2] = (E[tj + 2] * gt + E[j + 2] * mv) / (gt + mv); this.carry(tj, j, gt, mv); D[tj + 1] = gt + mv; } }
             } else { this.onDrip(i, DRIP.WATER, m, 0); if (carry > 6) this.onDrip(i, DRIP.FOAM, carry, E[j + 2]); }
           }
         }
@@ -360,11 +376,11 @@ export class WashState {
           if (m > 0) {
             if (t >= 0) {
               const gt = D[tj + 1], mv = Math.min(m, 255 - gt);
-              if (mv > 0) { E[tj + 2] = (E[tj + 2] * gt + E[j + 2] * mv) / (gt + mv); D[tj + 1] = gt + mv; D[j + 1] -= mv; if (gt + mv > 120) E[tj + 3] = 0; }
+              if (mv > 0) { E[tj + 2] = (E[tj + 2] * gt + E[j + 2] * mv) / (gt + mv); this.carry(tj, j, gt, mv); D[tj + 1] = gt + mv; D[j + 1] -= mv; if (gt + mv > 120) E[tj + 3] = 0; }
             } else { D[j + 1] -= m; this.onDrip(i, DRIP.FOAM, m, E[j + 2]); }
           }
         }
-        if (D[j + 1] === 0) { E[j + 2] = 0; E[j + 3] = 0; }
+        if (D[j + 1] === 0) { E[j + 2] = 0; E[j + 3] = 0; const T = this.data3; T[j] = T[j + 1] = T[j + 2] = 255; }
       }
       // iron remover: reacts with brake dust on the rim, turns deep red and runs
       const L = E[j];
@@ -411,5 +427,5 @@ export class WashState {
     };
   }
 
-  upload() { if (this.dirty) { this.tex.needsUpdate = true; this.tex2.needsUpdate = true; this.dirty = false; } }
+  upload() { if (this.dirty) { this.tex.needsUpdate = true; this.tex2.needsUpdate = true; this.tex3.needsUpdate = true; this.dirty = false; } }
 }
