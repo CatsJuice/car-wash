@@ -93,19 +93,19 @@ public struct AnalyticCarCollider: CarCollider {
         var bestT = min(maxDistance, 1e9)
 
         // body box (slab test); a ray that starts inside still exits on the far face
-        if let (t, n) = Self.boxHit(box: body, origin: origin, dir: dir), t < bestT, t <= maxDistance {
-            bestT = t
-            best = Hit(position: origin + dir * t, normal: n, distance: t, part: .body)
+        if let r = Self.boxHit(box: body, origin: origin, dir: dir), r.0 < bestT, r.0 <= maxDistance {
+            bestT = r.0
+            best = Hit(position: origin + dir * r.0, normal: r.1, distance: r.0, part: .body)
         }
 
         // wheels: a finite cylinder about `axis`, plus a rim disc on the outboard face
         for w in wheels {
             let a = simd_normalize(simd_length(w.axis) > 0 ? w.axis : SIMD3<Float>(1, 0, 0))
             // tyre, as a cylinder
-            if let (t, n) = Self.cylinderHit(center: w.center, axis: a, radius: w.radius, halfWidth: w.width * 0.5,
-                                             origin: origin, dir: dir), t < bestT, t <= maxDistance {
-                bestT = t
-                best = Hit(position: origin + dir * t, normal: n, distance: t, part: .tyre, wheelIndex: w.index)
+            if let r = Self.cylinderHit(center: w.center, axis: a, radius: w.radius, halfWidth: w.width * 0.5,
+                                        origin: origin, dir: dir), r.0 < bestT, r.0 <= maxDistance {
+                bestT = r.0
+                best = Hit(position: origin + dir * r.0, normal: r.1, distance: r.0, part: .tyre, wheelIndex: w.index)
             }
             // rim disc, on the outboard side of the wheel
             let side: Float = simd_dot(origin - w.center, a) >= 0 ? 1 : -1

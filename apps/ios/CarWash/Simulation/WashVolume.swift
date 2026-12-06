@@ -124,7 +124,7 @@ public struct WashGeometry: Sendable {
 
     /// Runs the scan on a background task (concurrently per direction; results are merged in the web's order).
     public static func scan(car: CarDescription, collider: any CarCollider) async -> WashGeometry {
-        await Task.detached(priority: .userInitiated) { build(car: car, collider: collider) }.value
+        await Task.detached(priority: .userInitiated) { WashGeometry.build(car: car, collider: collider) }.value
     }
 
     /// Synchronous scan (17 directions in parallel on the calling thread's behalf).
@@ -135,9 +135,8 @@ public struct WashGeometry: Sendable {
         let c = (bmin + bmax) * 0.5
         let R = simd_length(bmax - bmin) / 2
         let step = 0.03
-        var corners: [Vec3] = []
-        for i in 0..<8 {
-            corners.append(Vec3(i & 1 != 0 ? bmax.x : bmin.x, i & 2 != 0 ? bmax.y : bmin.y, i & 4 != 0 ? bmax.z : bmin.z) - c)
+        let corners: [Vec3] = (0..<8).map { i in
+            Vec3(i & 1 != 0 ? bmax.x : bmin.x, i & 2 != 0 ? bmax.y : bmin.y, i & 4 != 0 ? bmax.z : bmin.z) - c
         }
         let dirs = scanDirections
         let out = HitSlots(dirs.count)
@@ -402,8 +401,8 @@ public final class WashVolume {
     public func isShell(_ i: Int) -> Bool { shellP[i] != 0 }
     public func down(at i: Int) -> Int32 { downP[i] }
     public func normal(at i: Int) -> Vec3 { Vec3(Double(normalP[i * 3]), Double(normalP[i * 3 + 1]), Double(normalP[i * 3 + 2])) }
-    public func tex1(_ i: Int, _ c: Int) -> UInt8 { tex1[i * 4 + c] }
-    public func tex2(_ i: Int, _ c: Int) -> UInt8 { tex2[i * 4 + c] }
+    public func byte1(_ i: Int, _ c: Int) -> UInt8 { tex1[i * 4 + c] }
+    public func byte2(_ i: Int, _ c: Int) -> UInt8 { tex2[i * 4 + c] }
     public func setTex1(_ i: Int, _ c: Int, _ v: UInt8) { tex1[i * 4 + c] = v; let z = grid.coords(i).z; markDirty(z, z) }
     public func setTex2(_ i: Int, _ c: Int, _ v: UInt8) { tex2[i * 4 + c] = v; let z = grid.coords(i).z; markDirty(z, z) }
 
