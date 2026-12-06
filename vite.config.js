@@ -14,7 +14,7 @@ const keepLocalPackOut = () => {
   };
 };
 
-// GitHub Pages serves the site from /car-wash/; local dev stays at /
+// Served from the domain root (Cloudflare Workers, car-wash.oooo.so); BASE_PATH can still override it
 export default defineConfig({
   base: process.env.BASE_PATH || '/',
   plugins: [keepLocalPackOut()],
