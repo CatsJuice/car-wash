@@ -98,17 +98,16 @@ final class GameSession: GameModel {
         engine.delegate = self
     }
 
-    /// Builds the session the app runs with. Swap `MockEngine()` for the real
-    /// Metal engine here once the renderer branch lands.
+    /// Builds the session the app runs with: the Metal engine, or the mock
+    /// when a debug launch freezes a UI state / asks for auto-play.
     static func live() -> GameSession {
         let garage = GarageStore()
-        let autoPlay: Bool
         #if DEBUG
-        autoPlay = DebugLaunch.autoPlay || ProcessInfo.processInfo.environment["CARWASH_UI_STATE"] == nil
-        #else
-        autoPlay = false
+        if DebugLaunch.state != nil || DebugLaunch.autoPlay {
+            return GameSession(engine: MockEngine(autoPlay: DebugLaunch.autoPlay), garage: garage)
+        }
         #endif
-        return GameSession(engine: MockEngine(autoPlay: autoPlay), garage: garage)
+        return GameSession(engine: MetalGameEngine(), garage: garage)
     }
 
     // MARK: Derived
