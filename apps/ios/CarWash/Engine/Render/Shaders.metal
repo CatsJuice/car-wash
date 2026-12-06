@@ -26,6 +26,7 @@ struct FrameUniforms {
     float4 jetB;
     float4 floorRect;      // min.xy, inv.xy (x/z)
     float4 viewport;       // w, h, 1/w, 1/h
+    float4 envParams;      // x = baked cube ready, y = its last mip, z = face size
 };
 
 struct ObjectUniforms {
@@ -56,6 +57,12 @@ struct VOut {
 };
 
 // ---------------------------------------------------------------- noise (washShader.js)
+
+// washShader.js WDIRS: the 13 wipe axes, stored as (index + 1) * 18 in wash2.a
+constant float3 WDIR[13] = {
+    float3(1, 0, 0) * 1., float3(-1, 1, 0) * 0.70711, float3(0, 1, 0) * 1., float3(1, 1, 0) * 0.70711,
+    float3(-1, -1, 1) * 0.57735, float3(0, -1, 1) * 0.70711, float3(1, -1, 1) * 0.57735, float3(-1, 0, 1) * 0.70711,
+    float3(0, 0, 1) * 1., float3(1, 0, 1) * 0.70711, float3(-1, 1, 1) * 0.57735, float3(0, 1, 1) * 0.70711, float3(1, 1, 1) * 0.57735 };
 
 static float wh13(float3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 static float3 wh33(float3 p) { p = fract(p * float3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
@@ -176,6 +183,22 @@ static float3 envBRDF(float3 f0, float rough, float nv) {
     return f0 * ab.x + ab.y;
 }
 
+// The cube baked once from the room (room.js bakeEnvironment). Its mips are box filtered, so the lobe of
+// a given roughness picks the mip whose texels are about as wide as the GGX lobe. Before the bake (and
+// inside it) the analytic stand-in above is used.
+static float3 envSpec(float3 R, float rough, constant FrameUniforms &F, texturecube<float> env, sampler s) {
+    if (F.envParams.x < 0.5) return envRadiance(R, rough);
+    float a = max(rough * rough, 1e-4);
+    float lod = clamp(log2(max(F.envParams.z * 2.2 * a / 1.5708, 1e-3)), 0., F.envParams.y);
+    return env.sample(s, R, level(lod)).rgb;
+}
+// irradiance / pi: the cube's blurriest mip (three's PMREM roughness 1) plus the HemisphereLight (0.35)
+static float3 envIrr(float3 n, constant FrameUniforms &F, texturecube<float> env, sampler s) {
+    if (F.envParams.x < 0.5) return envDiffuse(n);
+    float3 hemi = mix(float3(0.030, 0.034, 0.041), float3(0.737, 0.807, 1.0), 0.5 * n.y + 0.5) * (0.35 / M_PI_F);
+    return env.sample(s, n, level(max(F.envParams.y - 1.5, 0.))).rgb + hemi;
+}
+
 // ---------------------------------------------------------------- BRDF
 
 static float D_GGX(float nh, float a) { float a2 = a * a; float d = nh * nh * (a2 - 1.) + 1.; return a2 / (M_PI_F * d * d); }
@@ -254,7 +277,7 @@ static WashOut washLayers(int kind, float3 wP, float3 baseCol, float rough, cons
     float wN1 = wfbm(wP * float3(9., 3.5, 9.)), wN2 = wnoise(wP * 48.);
 
     // ---- dirt
-    float wDust = 0., wMud = 0., wMudH = 0., wMudTone = 0., wDirt = 0.;
+    float wDust = 0., wMud = 0., wMudH = 0., wMudTone = 0., wDirt = 0., wPoo = 0., wPooCore = 0.;
     if (kind < 2) {
         wDust = smoothstep(0.3, 0.95, min(wDirtV, 0.6) / 0.6 * (0.85 + 0.3 * wN1));
         if (wDust > 0.02) {
@@ -265,6 +288,27 @@ static WashOut washLayers(int kind, float3 wP, float3 baseCol, float rough, cons
             float crust = wnoise(wP * 140.) * 0.5 + wnoise(wP * 300. + 3.) * 0.5;
             wDust = clamp(wDust * (0.9 + 0.35 * ring - 0.25 * inside + 0.3 * (crust - 0.5)) * (1. - 0.5 * trk), 0., 1.);
         }
+        // bird droppings: baked-on white splats with a dark core, mostly on what faces the sky; on a slope they have run
+        if (wDirtV > 0.13) {
+            float3 bp = wP * 7.5; float3 bi = floor(bp), bf = fract(bp); float bbest = 9.; float3 bo = float3(0.); float bid = 1.;
+            for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+                float3 g = float3(x, y, z); float3 r = wh33(bi + g + 17.); float3 o = g + r - bf; float d = dot(o, o);
+                if (d < bbest) { bbest = d; bo = o; bid = fract(r.x * 5.71 + r.z * 9.13); }
+            }
+            if (bid < 0.07 + 0.3 * clamp(wNg.y + 0.15, 0., 1.)) {
+                float3 q = -bo / 7.5;
+                float rr = 0.008 + 0.02 * fract(bid * 37.) * fract(bid * 37.);
+                float run = wSteep * step(q.y, 0.);
+                float w = length(q.xz) * (1. + run * 1.5 * min(1., -q.y / 0.05)), l = q.y / (1. + run * (2. + 5. * fract(bid * 91.)));
+                float edge = (wnoise(wP * 260.) - 0.5) * 0.5 + (wnoise(wP * 90.) - 0.5) * 0.6;
+                float dq = mix(length(q), length(float2(w, l)), step(0.3, wSteep)) / rr * (1. + edge);
+                float4 sp = wworley(wP * 95.);
+                float sat = (1. - smoothstep(0.12, 0.2, length(sp.xyz))) * step(sp.w, 0.3) * (1. - smoothstep(1.2, 3.2, length(q) / rr));
+                float on = smoothstep(0.13, 0.22, wDirtV);
+                wPoo = max(1. - smoothstep(0.75, 1., dq), sat) * on;
+                wPooCore = (1. - smoothstep(0.15, 0.55, dq + (wnoise(wP * 170.) - 0.5) * 0.5)) * on;
+            }
+        }
         float wMudV = clamp((wDirtV - 0.56) / 0.4, 0., 1.);
         if (wMudV > 0.01) {
             wMudTone = wfbm(wP * float3(21., 15., 21.) + 3.1);
@@ -274,7 +318,7 @@ static WashOut washLayers(int kind, float3 wP, float3 baseCol, float rough, cons
             wMud = smoothstep(0.36, 0.5, cov);
             wMudH = wMud * (0.5 + 0.9 * wMudTone + 0.35 * wN2 + 0.5 * spk);
         }
-        wDirt = max(wDust, wMud);
+        wDirt = max(max(wDust, wMud), wPoo);
     } else {
         wDirt = smoothstep(0.08, 0.85, wDirtV * (0.7 + 0.6 * wN1)) * (0.8 + 0.2 * wN2);
         wDust = wDirt;
@@ -283,6 +327,10 @@ static WashOut washLayers(int kind, float3 wP, float3 baseCol, float rough, cons
     // ---- foam
     float wFoam = 0., wFoamH = 0., wFoamShade = 1., wFoamAO = 0.;
     if (wFoamV > 0.006) {
+        float3 wj = float3(wnoise(wP * 70.), wnoise(wP * 70. + 19.), wnoise(wP * 70. + 41.)) - 0.5;
+        // the wipe axis comes from the nearest voxel (texelFetch); jittering the lookup hides the grid
+        float3 wCell = clamp(wUvw * F.washSize.xyz + wj * 1.6, float3(0.), max(F.washSize.xyz - 1., float3(0.)));
+        int wk = int(wash2.read(uint3(wCell)).a * 255. / 18. + 0.5);
         float billow = wfbm(wP * float3(5., 3.2, 5.) + float3(0., time * 0.05, 0.));
         float3 gdir = float3(0., -1., 0.) + wNg * wNg.y;
         float fsp = 0.02 * smoothstep(0.26, 0.75, wFoamV);
@@ -298,8 +346,20 @@ static WashOut washLayers(int kind, float3 wP, float3 baseCol, float rough, cons
         float cov = smoothstep(0.27, 0.36 + 0.2 * wSteep * thin, th);
         float op = mix(0.32, 1., smoothstep(0.3, 0.85, th));
         float dome = 0.;
-        if (wFoamV < 0.45) {
-            float4 fk = wworley(wP * (wFoamV < 0.14 ? 150. : 64.)); float fd = length(fk.xyz);
+        if (wk > 0 && wk < 14) {
+            // what a mitt leaves: a thin soapy smear with soft streaks along the stroke, and a few clusters of suds
+            float3 wm = WDIR[wk - 1]; float across = dot(wP, wm);
+            float s1 = wnoise(float3(across * 38., 0., 0.) + wP * 3.5);
+            float s2 = wnoise(float3(across * 120., 5., 0.) + wP * 6.);
+            float smear = smoothstep(0.3, 0.85, s1 * 0.65 + s2 * 0.35 + wFoamV * 1.5 - 0.22);
+            float4 sk = wworley(wP * 120.); float sr = 0.3 + 0.3 * sk.w;
+            float suds = (1. - smoothstep(sr * 0.6, sr, length(sk.xyz))) * step(sk.w, 0.1 + wFoamV * 0.8) * smoothstep(0.45, 0.7, wnoise(wP * 9. + across * 4.));
+            float full = smoothstep(0.34, 0.6, wFoamV);
+            cov = max(max(smear, suds), mix(0., cov, full));
+            op = mix(max(0.2 + 0.22 * s1, suds * 0.9), op, full);
+            dome = suds * 0.5;
+        } else if (wFoamV < 0.45) {
+            float4 fk = wworley(wP * (wFoamV < 0.14 ? 150. : 64.) + wj * 0.5); float fd = length(fk.xyz);
             float fr = 0.78 * smoothstep(fk.w * 0.3, fk.w * 0.3 + 0.22, wFoamV * (0.75 + 0.6 * lump));
             if (fr > 0.02) { float fc = 1. - smoothstep(fr * 0.7, fr, fd); dome = max(0., 1. - fd / fr) * 0.6 * (1. - cov); cov = max(cov, fc); }
         }
@@ -374,6 +434,9 @@ static WashOut washLayers(int kind, float3 wP, float3 baseCol, float rough, cons
         c = mix(c, dustCol, wDust * (0.5 + 0.38 * wFilm));
         float3 mudCol = mix(float3(0.33, 0.265, 0.19), float3(0.15, 0.112, 0.078), smoothstep(0.3, 0.75, wMudTone));
         c = mix(c, mudCol * (0.85 + 0.3 * wN2), wMud * 0.97);
+        float3 pooCol = mix(float3(0.84, 0.83, 0.76), float3(0.62, 0.6, 0.5), wN2 * 0.5);
+        pooCol = mix(pooCol, mix(float3(0.2, 0.19, 0.11), float3(0.34, 0.25, 0.12), wN2), wPooCore * 0.85);
+        c = mix(c, pooCol, wPoo * 0.96);
     } else {
         c = mix(c, dirtCol, wDirt * 0.93);
     }
@@ -396,11 +459,11 @@ static WashOut washLayers(int kind, float3 wP, float3 baseCol, float rough, cons
     c = mix(c, float3(0.88, 0.93, 0.97), wJet * 0.7);
     W.color = c;
     W.emissive = foamCol * 0.012 * wFoam;
-    W.alphaFloor = kind == 1 ? max(max(max(wDust * 0.5, wMud), max(wFoam, wJet * 0.7)), max(wDrop * 0.4, max(wRed, wRust * 0.6))) : 0.;
+    W.alphaFloor = kind == 1 ? max(max(max(wDust * 0.5, max(wPoo, wMud)), max(wFoam, wJet * 0.7)), max(wDrop * 0.4, max(wRed, wRust * 0.6))) : 0.;
 
     // ---- roughness / metal / clearcoat
     float r = rough;
-    if (kind < 2) r = mix(r, 0.95, max(smoothstep(0., 0.28, wDust), wMud));
+    if (kind < 2) r = mix(r, 0.95, max(max(smoothstep(0., 0.28, wDust), wMud), wPoo));
     else r = mix(r, 0.93, wDirt);
     if (kind == 3) r = mix(r, 0.32, max(wWetDark * 0.75, wShine * 0.9));
     else r = mix(r, 0.03, max(wDrop, wSheet) * (1. - wDirt * 0.6));
@@ -408,11 +471,11 @@ static WashOut washLayers(int kind, float3 wP, float3 baseCol, float rough, cons
     r = mix(r, 0.9, wFoam);
     r = mix(r, 0.35, wJet);
     W.rough = r;
-    W.metalMul = 1. - max(max(smoothstep(0., 0.35, wDust), wMud), max(wFoam, max(wRed, wRust * 0.7)));
-    W.clearMul = 1. - max(max(smoothstep(0., 0.22, wDust), wMud), wFoam);
+    W.metalMul = 1. - max(max(max(smoothstep(0., 0.35, wDust), wPoo), wMud), max(wFoam, max(wRed, wRust * 0.7)));
+    W.clearMul = 1. - max(max(max(smoothstep(0., 0.22, wDust), wPoo), wMud), wFoam);
     W.specMul = 1. - 0.9 * wFoam;
     W.bumpWorld = wBump;
-    W.height = wFoamH * 0.02 + uJet * wJetH * 0.004 + (wDust * wN2 * 0.0006 + wMudH * 0.0035) * (1. - wFoam) + wIron * wRun * 0.0025;
+    W.height = wFoamH * 0.02 + uJet * wJetH * 0.004 + (wDust * wN2 * 0.0006 + wMudH * 0.0035 + wPoo * (0.5 + wPooCore) * 0.0016) * (1. - wFoam) + wIron * wRun * 0.0025;
     W.foam = wFoam;
     return W;
 }
@@ -454,9 +517,11 @@ fragment PBRFragOut pbr_fragment(VOut in [[stage_in]], bool front [[front_facing
                                  texture3d<float> wash2 [[texture(6)]],
                                  texture2d<float> floorTex [[texture(7)]],
                                  depth2d<float> shadowMap [[texture(8)]],
+                                 texturecube<float> envMap [[texture(9)]],
                                  sampler texS [[sampler(0)]],
                                  sampler linS [[sampler(1)]],
-                                 sampler cmpS [[sampler(2)]]) {
+                                 sampler cmpS [[sampler(2)]],
+                                 sampler envS [[sampler(3)]]) {
     float4 base = O.baseColor;
     if (O.flags.x > 0.5) base *= baseTex.sample(texS, in.uv0);
     if (O.flags2.w > 0. && base.a < O.flags2.w) discard_fragment();
@@ -561,8 +626,8 @@ fragment PBRFragOut pbr_fragment(VOut in [[stage_in]], bool front [[front_facing
 
     float envI = O.misc.z;
     float3 R = reflect(-V, N);
-    float3 specEnv = envRadiance(R, rough) * envBRDF(f0, rough, nv);
-    float3 diffEnv = diffuseC * envDiffuse(N);
+    float3 specEnv = envSpec(R, rough, F, envMap, envS) * envBRDF(f0, rough, nv);
+    float3 diffEnv = diffuseC * envIrr(N, F, envMap, envS);
     float3 color = direct + (diffEnv + specEnv) * envI * ao;
 
     if (clearcoat > 0.001) {
@@ -570,7 +635,7 @@ fragment PBRFragOut pbr_fragment(VOut in [[stage_in]], bool front [[front_facing
         float ccA = cra * cra;
         float3 Fc = F_Schlick(float3(0.04), nv);
         float3 ccSpec = F_Schlick(float3(0.04), vh) * D_GGX(nh, ccA) * V_SmithGGX(nl, nv, ccA) * nl * F.lightDir.w * sh;
-        float3 ccEnv = envRadiance(R, cra) * envBRDF(float3(0.04), cra, nv) * envI;
+        float3 ccEnv = envSpec(R, cra, F, envMap, envS) * envBRDF(float3(0.04), cra, nv) * envI;
         color = color * (1. - clearcoat * Fc) + clearcoat * (ccSpec + ccEnv);
     }
     color += emissive + extraE;
@@ -632,16 +697,47 @@ vertex BVOut bead_vertex(VertexIn in [[stage_in]], uint iid [[instance_id]],
     return o;
 }
 
-fragment float4 bead_fragment(BVOut in [[stage_in]], constant FrameUniforms &F [[buffer(1)]]) {
+fragment float4 bead_fragment(BVOut in [[stage_in]], constant FrameUniforms &F [[buffer(1)]],
+                              texturecube<float> envMap [[texture(9)]], sampler envS [[sampler(3)]]) {
     float3 V = normalize(F.cameraPos.xyz - in.world);
     float3 N = normalize(in.normal);
     float nv = saturate(dot(N, V));
     float3 R = reflect(-V, N);
-    float3 spec = envRadiance(R, 0.03) * envBRDF(float3(0.04), 0.03, max(nv, 1e-3)) * 1.5;
+    float3 spec = envSpec(R, 0.03, F, envMap, envS) * envBRDF(float3(0.04), 0.03, max(nv, 1e-3)) * 1.5;
     float3 L = normalize(F.lightDir.xyz), H = normalize(L + V);
     spec += F_Schlick(float3(0.04), saturate(dot(V, H))) * D_GGX(saturate(dot(N, H)), 0.03 * 0.03) * 0.25 * saturate(dot(N, L)) * F.lightDir.w;
     // MeshStandardMaterial black, opacity 0.22, premultipliedAlpha
     return float4(spec, 0.22);
+}
+
+// ---------------------------------------------------------------- the pressure washer's fan sheet (main.js jetSheet)
+// A 9 x 15 vertex grid: column k is ray k of the fan, stretched from the nozzle to where that ray lands.
+
+struct JetSheetUniforms { float4 nozzle; float4 dir; float4 fanU; float4 len[3]; };   // nozzle.w = half angle, dir.w = time, fanU.w = on
+struct JVOut { float4 position [[position]]; float2 uv; };
+
+vertex JVOut jet_vertex(uint vid [[vertex_id]], constant FrameUniforms &F [[buffer(1)]], constant JetSheetUniforms &J [[buffer(4)]]) {
+    const int2 corners[6] = { int2(0, 0), int2(1, 0), int2(1, 1), int2(0, 0), int2(1, 1), int2(0, 1) };
+    int quad = int(vid) / 6; int2 c = corners[vid % 6];
+    int gx = quad % 8 + c.x, gy = quad / 8 + c.y;
+    float v = float(gx) / 8. * 2. - 1., u = float(gy) / 14.;
+    float th = v * J.nozzle.w;
+    float L = J.len[gx / 4][gx % 4];
+    float3 p = J.nozzle.xyz + (J.dir.xyz * cos(th) + J.fanU.xyz * sin(th)) * L * u;
+    JVOut o; o.position = F.viewProj * float4(p, 1.); o.uv = float2(v, u);
+    return o;
+}
+
+fragment float4 jet_fragment(JVOut in [[stage_in]], constant JetSheetUniforms &J [[buffer(4)]]) {
+    float v = in.uv.x, u = in.uv.y, t = J.dir.w;
+    float s1 = fn2(float2(v * 22., u * 4. - t * 26.)), s2 = fn2(float2(v * 64. + 3., u * 9. - t * 38.));
+    float streak = s1 * 0.55 + s2 * 0.45;
+    float edge = 1. - smoothstep(0.55, 1., abs(v));
+    // a clear sheet at first, shredding into separate ligaments towards the end
+    float torn = mix(1., smoothstep(0.38, 0.74, streak), smoothstep(0.05, 0.6, u));
+    float a = J.fanU.w * edge * torn * mix(0.36, 0.2, u) * smoothstep(0., 0.04, u);
+    float3 c = mix(float3(0.78, 0.88, 0.97), float3(1.), smoothstep(0.35, 0.8, streak) * 0.8 + 0.2 * u);
+    return float4(c * a, a);
 }
 
 // ---------------------------------------------------------------- foam drips (drips.js)

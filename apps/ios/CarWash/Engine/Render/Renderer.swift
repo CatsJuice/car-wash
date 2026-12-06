@@ -31,6 +31,15 @@ struct FrameUniforms {
     var jetB = Float4.zero
     var floorRect = Float4.zero
     var viewport = Float4.zero
+    var envParams = Float4.zero     // x = baked cube ready, y = last mip, z = face size
+}
+
+/// main.js jetSheet uniforms (Shaders.metal JetSheetUniforms).
+private struct JetSheetUniforms {
+    var nozzle = Float4.zero        // w = half angle
+    var dir = Float4.zero           // w = time
+    var fanU = Float4.zero          // w = uOn
+    var len: (Float4, Float4, Float4) = (.zero, .zero, .zero)
 }
 
 struct ObjectUniforms {
@@ -77,6 +86,8 @@ final class Renderer: NSObject, MTKViewDelegate {
     private var particlePSO: MTLRenderPipelineState!
     private var beadPSO: MTLRenderPipelineState!
     private var dripPSO: MTLRenderPipelineState!
+    private var jetPSO: MTLRenderPipelineState!
+    private var bakePSO: MTLRenderPipelineState!
     private var shadowPSO: MTLRenderPipelineState!
     private var prefilterPSO: MTLRenderPipelineState!
     private var downPSO: MTLRenderPipelineState!
@@ -89,11 +100,18 @@ final class Renderer: NSObject, MTKViewDelegate {
     private var texSampler: MTLSamplerState!
     private var clampSampler: MTLSamplerState!
     private var compareSampler: MTLSamplerState!
+    private var envSampler: MTLSamplerState!
 
     private var white2D: MTLTexture!
     private var flatNormal: MTLTexture!
     private var empty3D: MTLTexture!
     private var shadowMap: MTLTexture!
+    private var black2D: MTLTexture!
+    /// room.js bakeEnvironment: the bay rendered once into a cube from (0, 1.1, 0), box-filtered mips
+    private var envCube: MTLTexture!
+    private var envBaked = false
+    private var dummyCube: MTLTexture!
+    private static let envSize = 256
 
     // size-dependent targets
     private var msaaColor: MTLTexture?
@@ -119,6 +137,7 @@ final class Renderer: NSObject, MTKViewDelegate {
     private var roomDraws: [Draw] = []
     private var carDraws: [Draw] = []
     private var sphere: GPUMesh!
+    private var toolDraws: [ToolModels.Key: [Draw]] = [:]
     private var textureCache: [String: MTLTexture] = [:]
 
     // simulation textures
@@ -195,14 +214,14 @@ final class Renderer: NSObject, MTKViewDelegate {
             c.destinationRGBBlendFactor = .oneMinusSourceAlpha; c.destinationAlphaBlendFactor = .oneMinusSourceAlpha
         }
         let vd = vertexDescriptor()
-        func scenePSO(_ v: String, _ f: String, blend: Bool, vertexDesc: Bool = true) throws -> MTLRenderPipelineState {
+        func scenePSO(_ v: String, _ f: String, blend: Bool, vertexDesc: Bool = true, samples: Int = 4) throws -> MTLRenderPipelineState {
             let d = MTLRenderPipelineDescriptor()
             d.vertexFunction = try fn(v)
             d.fragmentFunction = try fn(f)
             if vertexDesc { d.vertexDescriptor = vd }
             d.colorAttachments[0].pixelFormat = .rgba16Float
             d.depthAttachmentPixelFormat = .depth32Float
-            d.rasterSampleCount = 4
+            d.rasterSampleCount = samples
             if blend { premultiplied(d.colorAttachments[0]) }
             return try device.makeRenderPipelineState(descriptor: d)
         }
@@ -211,6 +230,8 @@ final class Renderer: NSObject, MTKViewDelegate {
         particlePSO = try scenePSO("particle_vertex", "particle_fragment", blend: true, vertexDesc: false)
         beadPSO = try scenePSO("bead_vertex", "bead_fragment", blend: true)
         dripPSO = try scenePSO("drip_vertex", "drip_fragment", blend: true, vertexDesc: false)
+        jetPSO = try scenePSO("jet_vertex", "jet_fragment", blend: true, vertexDesc: false)
+        bakePSO = try scenePSO("pbr_vertex", "pbr_fragment", blend: false, samples: 1)
 
         let sd = MTLRenderPipelineDescriptor()
         sd.vertexFunction = try fn("shadow_vertex")
@@ -254,6 +275,10 @@ final class Renderer: NSObject, MTKViewDelegate {
         k.sAddressMode = .clampToEdge; k.tAddressMode = .clampToEdge
         k.compareFunction = .less
         compareSampler = device.makeSamplerState(descriptor: k)
+        let e = MTLSamplerDescriptor()
+        e.minFilter = .linear; e.magFilter = .linear; e.mipFilter = .linear
+        e.sAddressMode = .clampToEdge; e.tAddressMode = .clampToEdge; e.rAddressMode = .clampToEdge
+        envSampler = device.makeSamplerState(descriptor: e)
     }
 
     private func solidTexture(_ rgba: [UInt8]) -> MTLTexture {
@@ -266,6 +291,13 @@ final class Renderer: NSObject, MTKViewDelegate {
     private func buildStaticResources() {
         white2D = solidTexture([255, 255, 255, 255])
         flatNormal = solidTexture([128, 128, 255, 255])
+        black2D = solidTexture([0, 0, 0, 0])
+        let cd = MTLTextureDescriptor.textureCubeDescriptor(pixelFormat: .rgba16Float, size: Self.envSize, mipmapped: true)
+        cd.usage = [.renderTarget, .shaderRead]; cd.storageMode = .private
+        envCube = device.makeTexture(descriptor: cd)
+        let dc = MTLTextureDescriptor.textureCubeDescriptor(pixelFormat: .rgba16Float, size: 1, mipmapped: false)
+        dc.usage = .shaderRead; dc.storageMode = .private
+        dummyCube = device.makeTexture(descriptor: dc)
         let d3 = MTLTextureDescriptor()
         d3.textureType = .type3D; d3.pixelFormat = .rgba8Unorm; d3.width = 1; d3.height = 1; d3.depth = 1
         empty3D = device.makeTexture(descriptor: d3)!
@@ -313,6 +345,85 @@ final class Renderer: NSObject, MTKViewDelegate {
             roomDraws.append(Draw(mesh: mesh, uniforms: uniforms(for: p.material), textures: [nil, nil, nil, nil, nil],
                                   transparent: p.material.transparent, castsShadow: p.material.castsShadow, doubleSided: true))
         }
+        for (key, parts) in ToolModels.build() {
+            toolDraws[key] = parts.compactMap { p in
+                guard let mesh = makeMesh(p.builder.vertices, p.builder.indices) else { return nil }
+                var u = uniforms(for: p.material)
+                u.flags2.z = 0
+                return Draw(mesh: mesh, uniforms: u, textures: [nil, nil, nil, nil, nil],
+                            transparent: p.material.transparent, castsShadow: false, doubleSided: true)
+            }
+        }
+    }
+
+    // MARK: environment
+
+    /// Renders the room into the six faces of `envCube` and box-filters the mips (room.js bakeEnvironment;
+    /// the car is never in it). Metal cube faces are left-handed, so each face's view is a mirror and the
+    /// winding flips: front faces are clockwise here.
+    private func bakeEnvironment(_ cmd: MTLCommandBuffer, frame base: FrameUniforms) {
+        let n = Self.envSize
+        let dd = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .depth32Float, width: n, height: n, mipmapped: false)
+        dd.usage = .renderTarget; dd.storageMode = .private
+        guard let depth = device.makeTexture(descriptor: dd) else { return }
+        // (forward, image right, image up) per face, from the cube sampling rules
+        let faces: [(Float3, Float3, Float3)] = [
+            (Float3(1, 0, 0), Float3(0, 0, -1), Float3(0, 1, 0)), (Float3(-1, 0, 0), Float3(0, 0, 1), Float3(0, 1, 0)),
+            (Float3(0, 1, 0), Float3(1, 0, 0), Float3(0, 0, -1)), (Float3(0, -1, 0), Float3(1, 0, 0), Float3(0, 0, 1)),
+            (Float3(0, 0, 1), Float3(1, 0, 0), Float3(0, 1, 0)), (Float3(0, 0, -1), Float3(-1, 0, 0), Float3(0, 1, 0)),
+        ]
+        let eye = Float3(0, 1.1, 0)
+        let proj = Float4x4.perspective(fovYRadians: .pi / 2, aspect: 1, near: 0.05, far: 30)
+        let opaque = roomDraws.filter { !$0.transparent }
+        for (i, (f, r, u)) in faces.enumerated() {
+            let view = Float4x4(Float4(r.x, u.x, -f.x, 0), Float4(r.y, u.y, -f.y, 0), Float4(r.z, u.z, -f.z, 0),
+                                Float4(-simd_dot(r, eye), -simd_dot(u, eye), simd_dot(f, eye), 1))
+            var F = base
+            F.view = view; F.proj = proj; F.viewProj = proj * view
+            F.cameraPos = Float4(eye, base.cameraPos.w)
+            F.envParams = .zero
+            F.jetA = .zero; F.jetB = .zero
+            let rp = MTLRenderPassDescriptor()
+            rp.colorAttachments[0].texture = envCube
+            rp.colorAttachments[0].slice = i
+            rp.colorAttachments[0].loadAction = .clear
+            rp.colorAttachments[0].storeAction = .store
+            rp.colorAttachments[0].clearColor = MTLClearColor(red: 0.0024, green: 0.0027, blue: 0.0030, alpha: 1)
+            rp.depthAttachment.texture = depth
+            rp.depthAttachment.loadAction = .clear
+            rp.depthAttachment.storeAction = .dontCare
+            rp.depthAttachment.clearDepth = 1
+            guard let enc = cmd.makeRenderCommandEncoder(descriptor: rp) else { return }
+            enc.setRenderPipelineState(bakePSO)
+            enc.setDepthStencilState(depthWrite)
+            enc.setFrontFacing(.clockwise)
+            enc.setCullMode(.none)
+            enc.setVertexBytes(&F, length: MemoryLayout<FrameUniforms>.stride, index: 1)
+            enc.setFragmentBytes(&F, length: MemoryLayout<FrameUniforms>.stride, index: 1)
+            enc.setFragmentTexture(empty3D, index: 5)
+            enc.setFragmentTexture(empty3D, index: 6)
+            enc.setFragmentTexture(black2D, index: 7)
+            enc.setFragmentTexture(shadowMap, index: 8)
+            enc.setFragmentTexture(dummyCube, index: 9)   // not sampled: envParams.x = 0 keeps the analytic stand-in
+            enc.setFragmentSamplerState(texSampler, index: 0)
+            enc.setFragmentSamplerState(clampSampler, index: 1)
+            enc.setFragmentSamplerState(compareSampler, index: 2)
+            enc.setFragmentSamplerState(envSampler, index: 3)
+            for d in opaque {
+                var ou = d.uniforms
+                enc.setVertexBuffer(d.mesh.vb, offset: 0, index: 0)
+                enc.setVertexBytes(&ou, length: MemoryLayout<ObjectUniforms>.stride, index: 2)
+                enc.setFragmentBytes(&ou, length: MemoryLayout<ObjectUniforms>.stride, index: 2)
+                for k in 0..<5 { enc.setFragmentTexture(k == 2 ? flatNormal : white2D, index: k) }
+                enc.drawIndexedPrimitives(type: .triangle, indexCount: d.mesh.count, indexType: .uint32, indexBuffer: d.mesh.ib, indexBufferOffset: 0)
+            }
+            enc.endEncoding()
+        }
+        if let blit = cmd.makeBlitCommandEncoder() {
+            blit.generateMipmaps(for: envCube)
+            blit.endEncoding()
+        }
+        envBaked = true
     }
 
     private(set) var roomPicks: [WallPick] = []
@@ -543,6 +654,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         }
         F.floorRect = floorRect
         F.viewport = Float4(Float(size.width), Float(size.height), 1 / Float(max(1, size.width)), 1 / Float(max(1, size.height)))
+        let bakeNow = !envBaked
         lastCamera = (viewM, proj, cam.position)
 
         // ---- shadow pass
@@ -565,6 +677,8 @@ final class Renderer: NSObject, MTKViewDelegate {
             }
             enc.endEncoding()
         }
+        if bakeNow { bakeEnvironment(cmd, frame: F) }
+        F.envParams = Float4(envBaked ? 1 : 0, Float(envCube.mipmapLevelCount - 1), Float(Self.envSize), 0)
 
         // ---- main HDR pass (4x MSAA, resolved into `hdr`)
         let mp = MTLRenderPassDescriptor()
@@ -582,11 +696,13 @@ final class Renderer: NSObject, MTKViewDelegate {
             enc.setFragmentBytes(&F, length: MemoryLayout<FrameUniforms>.stride, index: 1)
             enc.setFragmentTexture(wash1 ?? empty3D, index: 5)
             enc.setFragmentTexture(wash2 ?? empty3D, index: 6)
-            enc.setFragmentTexture(floorTex ?? white2D, index: 7)
+            enc.setFragmentTexture(floorTex ?? black2D, index: 7)
             enc.setFragmentTexture(shadowMap, index: 8)
+            enc.setFragmentTexture(envCube, index: 9)
             enc.setFragmentSamplerState(texSampler, index: 0)
             enc.setFragmentSamplerState(clampSampler, index: 1)
             enc.setFragmentSamplerState(compareSampler, index: 2)
+            enc.setFragmentSamplerState(envSampler, index: 3)
             enc.setFrontFacing(.counterClockwise)
 
             func drawList(_ list: [Draw]) {
@@ -609,6 +725,18 @@ final class Renderer: NSObject, MTKViewDelegate {
             drawList(roomDraws.filter { !$0.transparent })
             drawList(carDraws.filter { !$0.transparent })
 
+            // the held tool (main.js rig / contact), placed by the session's pose
+            var toolGlass: [Draw] = []
+            if let session, !session.showcaseActive, session.pose.visible, simd_length_squared(session.pose.position) > 1e-8 {
+                let pose = session.pose
+                let b = pose.basis
+                let m = Float4x4(Float4(b.columns.0, 0), Float4(b.columns.1, 0), Float4(b.columns.2, 0), Float4(pose.position, 1))
+                let parts = toolDraws[ToolModels.Key(model: pose.model, pot: pose.foamPot)] ?? []
+                let placed = parts.map { d -> Draw in var d = d; d.uniforms.model = m * d.uniforms.model; return d }
+                drawList(placed.filter { !$0.transparent })
+                toolGlass = placed.filter { $0.transparent }
+            }
+
             // transparent: car glass, back to front by draw centre
             enc.setRenderPipelineState(pbrBlend)
             enc.setDepthStencilState(depthRead)
@@ -617,7 +745,23 @@ final class Renderer: NSObject, MTKViewDelegate {
                 simd_distance_squared(Float3($0.uniforms.model.columns.3.x, $0.uniforms.model.columns.3.y, $0.uniforms.model.columns.3.z), camPos) >
                 simd_distance_squared(Float3($1.uniforms.model.columns.3.x, $1.uniforms.model.columns.3.y, $1.uniforms.model.columns.3.z), camPos)
             }
-            drawList(roomDraws.filter { $0.transparent } + glass)
+            drawList(roomDraws.filter { $0.transparent } + toolGlass + glass)
+
+            // the pressure washer's fan sheet
+            if let j = input.jet, j.sheetOn > 0.01 {
+                var J = JetSheetUniforms()
+                J.nozzle = Float4(j.nozzle, j.half)
+                J.dir = Float4(j.dir, input.time)
+                J.fanU = Float4(j.fanU, j.sheetOn)
+                var l = j.lengths + [Float](repeating: 2.6, count: max(0, 12 - j.lengths.count))
+                l = Array(l.prefix(12))
+                J.len = (Float4(l[0], l[1], l[2], l[3]), Float4(l[4], l[5], l[6], l[7]), Float4(l[8], l[9], l[10], l[11]))
+                enc.setRenderPipelineState(jetPSO)
+                enc.setCullMode(.none)
+                enc.setVertexBytes(&J, length: MemoryLayout<JetSheetUniforms>.stride, index: 4)
+                enc.setFragmentBytes(&J, length: MemoryLayout<JetSheetUniforms>.stride, index: 4)
+                enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 8 * 14 * 6)
+            }
 
             if let session {
                 enc.setCullMode(.none)
