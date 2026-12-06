@@ -273,6 +273,9 @@ static WashOut washLayers(int kind, float3 wP, float3 baseCol, float rough, cons
     float wDirtV = wS.r, wFoamV = wS.g, wWetV = wS.b, wChemV = wS.a, wIronV = wT.r, wRedV = wT.g, wGrimeV = wT.b;
     float3 ng = cross(dfdx(wP), dfdy(wP));
     float3 wNg = length(ng) > 1e-12 ? normalize(ng) : float3(0, 1, 0);
+    // Metal's dfdy runs down the screen (GLSL's dFdy runs up), so the cross product above points into the
+    // surface; face it towards the camera so wNg.y > 0 really means "faces the sky".
+    if (dot(wNg, F.cameraPos.xyz - wP) < 0.) wNg = -wNg;
     float wSteep = sqrt(max(0., 1. - wNg.y * wNg.y));
     float wN1 = wfbm(wP * float3(9., 3.5, 9.)), wN2 = wnoise(wP * 48.);
 
@@ -289,24 +292,35 @@ static WashOut washLayers(int kind, float3 wP, float3 baseCol, float rough, cons
             wDust = clamp(wDust * (0.9 + 0.35 * ring - 0.25 * inside + 0.3 * (crust - 0.5)) * (1. - 0.5 * trk), 0., 1.);
         }
         // bird droppings: baked-on white splats with a dark core, mostly on what faces the sky; on a slope they have run
+        // Sized for a phone held at arm's length (a splat is 3-7 cm across, ~25 cm apart): every candidate centre is
+        // flattened onto the surface, so each cell the panel passes through gets a whole splat, not a sliver.
         if (wDirtV > 0.13) {
-            float3 bp = wP * 7.5; float3 bi = floor(bp), bf = fract(bp); float bbest = 9.; float3 bo = float3(0.); float bid = 1.;
+            const float BS = 4.;                                       // cells per metre
+            float3 bp = wP * BS; float3 bi = floor(bp), bf = fract(bp);
+            float chance = 0.16 + 0.34 * clamp(wNg.y + 0.15, 0., 1.);  // more on what faces the sky, some on the sides
+            float bbest = 9.; float3 q = float3(0.); float bid = 1.;
             for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
-                float3 g = float3(x, y, z); float3 r = wh33(bi + g + 17.); float3 o = g + r - bf; float d = dot(o, o);
-                if (d < bbest) { bbest = d; bo = o; bid = fract(r.x * 5.71 + r.z * 9.13); }
+                float3 g = float3(x, y, z); float3 r = wh33(bi + g + 17.);
+                float id = fract(r.x * 5.71 + r.z * 9.13);
+                if (id >= chance) continue;
+                float3 o = (g + r - bf) / BS;                         // metres from here to the centre
+                float dn = dot(o, wNg);
+                if (abs(dn) > 0.09) continue;                         // too far off this panel
+                float3 t = o - wNg * dn; float d = dot(t, t);
+                if (d < bbest) { bbest = d; q = -t; bid = id; }
             }
-            if (bid < 0.07 + 0.3 * clamp(wNg.y + 0.15, 0., 1.)) {
-                float3 q = -bo / 7.5;
-                float rr = 0.008 + 0.02 * fract(bid * 37.) * fract(bid * 37.);
+            if (bbest < 1.) {
+                float rr = 0.016 + 0.02 * fract(bid * 37.) + 0.016 * fract(bid * 53.);
                 float run = wSteep * step(q.y, 0.);
-                float w = length(q.xz) * (1. + run * 1.5 * min(1., -q.y / 0.05)), l = q.y / (1. + run * (2. + 5. * fract(bid * 91.)));
-                float edge = (wnoise(wP * 260.) - 0.5) * 0.5 + (wnoise(wP * 90.) - 0.5) * 0.6;
+                float w = length(q.xz) * (1. + run * 1.5 * min(1., -q.y / 0.06)), l = q.y / (1. + run * (2. + 4. * fract(bid * 91.)));
+                float edge = (wnoise(wP * 160.) - 0.5) * 0.45 + (wnoise(wP * 55.) - 0.5) * 0.6;
                 float dq = mix(length(q), length(float2(w, l)), step(0.3, wSteep)) / rr * (1. + edge);
-                float4 sp = wworley(wP * 95.);
-                float sat = (1. - smoothstep(0.12, 0.2, length(sp.xyz))) * step(sp.w, 0.3) * (1. - smoothstep(1.2, 3.2, length(q) / rr));
+                // a ring of satellite spatters around it
+                float4 sp = wworley(wP * 42.);
+                float sat = (1. - smoothstep(0.14, 0.24, length(sp.xyz))) * step(sp.w, 0.45) * (1. - smoothstep(1.3, 2.6, length(q) / rr));
                 float on = smoothstep(0.13, 0.22, wDirtV);
-                wPoo = max(1. - smoothstep(0.75, 1., dq), sat) * on;
-                wPooCore = (1. - smoothstep(0.15, 0.55, dq + (wnoise(wP * 170.) - 0.5) * 0.5)) * on;
+                wPoo = max(1. - smoothstep(0.8, 1., dq), sat) * on;
+                wPooCore = (1. - smoothstep(0.06, 0.28, dq + (wnoise(wP * 120.) - 0.5) * 0.35)) * on;
             }
         }
         float wMudV = clamp((wDirtV - 0.56) / 0.4, 0., 1.);
@@ -434,9 +448,9 @@ static WashOut washLayers(int kind, float3 wP, float3 baseCol, float rough, cons
         c = mix(c, dustCol, wDust * (0.5 + 0.38 * wFilm));
         float3 mudCol = mix(float3(0.33, 0.265, 0.19), float3(0.15, 0.112, 0.078), smoothstep(0.3, 0.75, wMudTone));
         c = mix(c, mudCol * (0.85 + 0.3 * wN2), wMud * 0.97);
-        float3 pooCol = mix(float3(0.84, 0.83, 0.76), float3(0.62, 0.6, 0.5), wN2 * 0.5);
-        pooCol = mix(pooCol, mix(float3(0.2, 0.19, 0.11), float3(0.34, 0.25, 0.12), wN2), wPooCore * 0.85);
-        c = mix(c, pooCol, wPoo * 0.96);
+        float3 pooCol = mix(float3(0.95, 0.94, 0.9), float3(0.8, 0.78, 0.7), wN2 * 0.45);
+        pooCol = mix(pooCol, mix(float3(0.2, 0.19, 0.11), float3(0.34, 0.25, 0.12), wN2), wPooCore * 0.7);
+        c = mix(c, pooCol, wPoo * 0.98);
     } else {
         c = mix(c, dirtCol, wDirt * 0.93);
     }
