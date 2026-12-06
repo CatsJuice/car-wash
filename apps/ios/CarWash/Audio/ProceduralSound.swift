@@ -118,23 +118,63 @@ final class NoiseSynth: @unchecked Sendable {
     }
 }
 
+/// Configures and activates the shared AVAudioSession away from the main thread. `setCategory` / `setActive`
+/// can block while the hardware reconfigures, and doing that on the main thread raises AVAudioSession's
+/// "Hang Risk" fault at launch; an actor's executor runs on the cooperative pool instead.
+actor AudioSessionBroker {
+    static let shared = AudioSessionBroker()
+
+    #if os(iOS)
+    private var categorySet = false
+    #endif
+
+    /// Sets the category once, then activates. `setActive(true)` is idempotent, so calling this again after the
+    /// session was torn down (`stop()`, or the system deactivating it) puts it back the way the game expects.
+    func activate() {
+        #if os(iOS)
+        let session = AVAudioSession.sharedInstance()
+        if !categorySet {
+            try? session.setCategory(.ambient, options: [.mixWithOthers])
+            categorySet = true
+        }
+        try? session.setActive(true)
+        #endif
+    }
+
+    func deactivate() {
+        #if os(iOS)
+        try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+        #endif
+    }
+}
+
 /// audio.js `Sound`: one AVAudioSourceNode playing filtered noise. Create it on the first touch (`ensure()`).
 @MainActor
 public final class ProceduralSound {
     private var engine: AVAudioEngine?
     private var synth: NoiseSynth?
     private var current: SoundName?
+    private var starting = false
+    /// Sounds asked for before the engine finished coming up (the session activates off the main thread,
+    /// so the first touch returns first). Replayed once the graph is running.
+    private var pending: [SoundCommand] = []
     public var muted = false { didSet { if muted { synth?.fadeOut(); current = nil } } }
 
     public init() {}
 
-    /// audio.js `ensure()`: start the engine lazily.
+    /// audio.js `ensure()`: start the engine lazily. The audio session is configured off the main thread first.
     public func ensure() {
+        if engine != nil || starting { return }
+        starting = true
+        Task { [weak self] in
+            await AudioSessionBroker.shared.activate()
+            self?.startEngine()
+        }
+    }
+
+    private func startEngine() {
+        starting = false
         if engine != nil { return }
-        #if os(iOS)
-        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
-        try? AVAudioSession.sharedInstance().setActive(true)
-        #endif
         let engine = AVAudioEngine()
         let rate = engine.outputNode.outputFormat(forBus: 0).sampleRate
         let sr = rate > 0 ? rate : 48000
@@ -146,6 +186,9 @@ public final class ProceduralSound {
         do { try engine.start() } catch { return }
         self.engine = engine
         self.synth = synth
+        let queued = pending
+        pending.removeAll()
+        if !queued.isEmpty { apply(queued) }
     }
 
     /// Built outside the main actor so the render block is not MainActor-isolated (it runs on the audio thread).
@@ -181,6 +224,12 @@ public final class ProceduralSound {
 
     /// Applies the session's queued commands (only the last `set` of a frame matters, like the web).
     public func apply(_ commands: [SoundCommand]) {
+        guard synth != nil else {
+            // Still coming up: hold the commands so the first press is not silent.
+            pending.append(contentsOf: commands)
+            if pending.count > 8 { pending.removeFirst(pending.count - 8) }
+            return
+        }
         for c in commands {
             switch c {
             case let .set(n, level): set(n, level: level)
@@ -189,5 +238,8 @@ public final class ProceduralSound {
         }
     }
 
-    public func stop() { engine?.stop(); engine = nil; synth = nil }
+    public func stop() {
+        engine?.stop(); engine = nil; synth = nil; starting = false; pending.removeAll()
+        Task { await AudioSessionBroker.shared.deactivate() }
+    }
 }
