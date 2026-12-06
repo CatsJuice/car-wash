@@ -760,7 +760,7 @@ function updateUI(dt) {
     state.finished = true; state.using = false; controls.enabled = true;
     const scratch = Math.min(99, Math.round(wash.scratch * 0.05));
     const score = Math.max(60, Math.round(100 - scratch * 0.5 - Math.max(0, state.elapsed - 300) / 12));
-    $('#result-text').textContent = state.auto ? '自动洗车完成：从除锈到轮胎上光，一分钟交车。' : scratch > 12 ? '洗干净了，不过带着泥沙擦车留下了一些太阳纹。' : '漆面通透，胎壁黑亮，可以交车了。';
+    $('#result-text').textContent = state.auto ? '自动洗车完成：几位师傅分工协作，两分钟内交车。' : scratch > 12 ? '洗干净了，不过带着泥沙擦车留下了一些太阳纹。' : '漆面通透，胎壁黑亮，可以交车了。';
     $('#result-grid').innerHTML = `<div><b>${score}</b><span>评分</span></div><div><b>${$('#timer').textContent}</b><span>用时</span></div><div><b>${scratch}%</b><span>划痕风险</span></div>`;
     setTimeout(() => $('#result').classList.remove('hidden'), 900);
   }

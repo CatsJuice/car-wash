@@ -197,8 +197,7 @@ export class WashState {
   }
 
   // dir (optional): world-space stroke / airflow direction along the surface, used to push fluid around
-  // skip (optional): a KIND left alone
-  apply(p, radius, mode, strength, dir, skip = -1) {
+  apply(p, radius, mode, strength, dir) {
     const D = this.data, E = this.data2, K = this.kind, S = this.shell, F = this.flags;
     const push = dir ? Math.round(dir.x * 2) + this.nx * (Math.round(dir.y * 2) + this.ny * Math.round(dir.z * 2)) : 0;
     const bx = dir ? dir.x * 0.8 : 0, by = dir ? dir.y * 0.8 : 0, bz = dir ? dir.z * 0.8 : 0;
@@ -216,7 +215,6 @@ export class WashState {
           if (d2 > r2) continue;
           const f = 1 - d2 / r2, a = f * strength * 255;
           const vi = this.idx(x, y, z), i = vi * 4, k = K[vi], sh = S[vi];
-          if (k === skip) continue;
           switch (mode) {
             case MODE.WATER: {
               if (sh) { D[i + 2] = Math.max(D[i + 2], f * 380); D[i + 1] -= a * 3.5; E[i] -= a * 3; }
