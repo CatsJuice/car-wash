@@ -5,6 +5,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { loadCar } from './car.js';
 import { resolveCurrent, mountGarage, setMeta, choose } from './garage.js';
 import { WashState, MODE, DRIP } from './wash.js';
@@ -289,6 +290,17 @@ controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, R
 // ---------- post ----------
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
 composer.addPass(new RenderPass(scene, camera));
+// Scrub the HDR frame before bloom: a NaN, or a specular glint that overflows half float to Inf, gets spread by
+// the bloom's downsample chain into large black rectangles (seen on NVIDIA cards). Zero those pixels, cap the rest.
+composer.addPass(new ShaderPass({
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+    void main(){ vec4 c = texture2D(tDiffuse, vUv);
+      bvec4 bad = bvec4(isnan(c.r)||isinf(c.r), isnan(c.g)||isinf(c.g), isnan(c.b)||isinf(c.b), isnan(c.a)||isinf(c.a));
+      if(any(bad)) c = vec4(0.,0.,0.,1.);
+      gl_FragColor = clamp(c, 0., 64.); }`,
+}));
 composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.28, 0.7, 1.0));
 composer.addPass(new OutputPass());
 function resize() {

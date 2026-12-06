@@ -49,10 +49,13 @@ vec4 wworley(vec3 p){ vec3 i=floor(p), f=fract(p); float md=9.; vec3 mo=vec3(0.)
     vec3 g=vec3(float(x),float(y),float(z)); vec3 r=wh33(i+g); vec3 o=g+r-f; float d=dot(o,o);
     if(d<md){ md=d; mo=o; id=fract(r.x*7.31+r.y*3.17); } }
   return vec4(mo,id); }
+// normalize() of a zero vector is NaN on NVIDIA (degenerate derivatives at grazing angles / far away);
+// one NaN pixel gets smeared into big black blocks by the bloom mip chain.
+vec3 wSafeN(vec3 v, vec3 fb){ float l2=dot(v,v); return l2>1e-20 ? v*inversesqrt(l2) : fb; }
 vec3 wPerturb(vec3 sp, vec3 sn, float h){
   vec3 sx=dFdx(sp), sy=dFdy(sp); vec2 dh=vec2(dFdx(h),dFdy(h));
   vec3 r1=cross(sy,sn), r2=cross(sn,sx); float det=dot(sx,r1);
-  vec3 g=sign(det)*(dh.x*r1+dh.y*r2); return normalize(abs(det)*sn-g); }
+  vec3 g=sign(det)*(dh.x*r1+dh.y*r2); return wSafeN(abs(det)*sn-g, sn); }
 `;
 
 const SAMPLE = /* glsl */ `
@@ -61,7 +64,7 @@ vec3 wUvw = (wP-uWashMin)*uWashInv;
 vec4 wS = texture(uWash, wUvw);
 vec4 wT = texture(uWash2, wUvw);
 float wDirtV=wS.r, wFoamV=wS.g, wWetV=wS.b, wChemV=wS.a, wIronV=wT.r, wRedV=wT.g, wGrimeV=wT.b;
-vec3 wNg = normalize(cross(dFdx(wP), dFdy(wP)));
+vec3 wNg = wSafeN(cross(dFdx(wP), dFdy(wP)), vec3(0.,1.,0.));
 float wSteep = sqrt(max(0., 1.-wNg.y*wNg.y));
 float wDetail = 1. - smoothstep(0.0025, 0.008, length(fwidth(wP)));
 float wN1=wfbm(wP*vec3(9.,3.5,9.)), wN2=wnoise(wP*48.);
@@ -314,7 +317,7 @@ metalnessFactor *= (1.-max(max(max(smoothstep(0.,0.35,wDust), wPoo), wMud), max(
 const NORMAL = /* glsl */ `
 {
   vec3 wbv = (viewMatrix*vec4(wBump,0.)).xyz;
-  normal = normalize(normal + wbv - dot(wbv,normal)*normal);
+  normal = wSafeN(normal + wbv - dot(wbv,normal)*normal, normal);
   float wh = wFoamH*0.02 + uJet*wJetH*0.004 + (wDust*wN2*0.0006 + wMudH*0.0035 + wPoo*(0.5+wPooCore)*0.0016)*(1.-wFoam) + wIron*wRun*0.0025;
   if(wh>0.00001) normal = wPerturb(-vViewPosition, normal, wh);
 }
