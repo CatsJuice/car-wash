@@ -85,7 +85,7 @@ enum HintParser {
 /// Screens are reachable for screenshots with
 /// `simulator launch so.oooo.carwash --env CARWASH_UI_STATE=result`.
 enum DebugUIState: String {
-    case play, steps, views, more, toast, result, garage, `import`, cinema, hud, loading, fail, about
+    case play, steps, views, more, toast, result, garage, `import`, cinema, hud, loading, fail, about, firstrun
 }
 
 enum DebugLaunch {

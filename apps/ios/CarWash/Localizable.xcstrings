@@ -581,6 +581,24 @@
       },
       "comment": "Debug screen"
     },
+    "单指按住车身用工具 · 空白处拖动环视 · 双指拖动平移 · 捏合拉远拉近": {
+      "comment": "First-run gesture hint, shown once after the first load",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch and hold the car to use a tool · Drag empty space to look around · Two fingers to pan · Pinch to zoom"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单指按住车身用工具 · 空白处拖动环视 · 双指拖动平移 · 捏合拉远拉近"
+          }
+        }
+      }
+    },
     "取消": {
       "extractionState": "manual",
       "localizations": {

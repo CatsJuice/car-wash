@@ -462,13 +462,13 @@ final class GameSession: GameModel {
 
     // MARK: Toast
 
-    func showToast(_ message: String, style: ToastStyle) {
+    func showToast(_ message: String, style: ToastStyle, seconds: Double = 2.2) {
         toastTask?.cancel()
         withAnimation(.easeOut(duration: 0.25)) {
             toast = ToastEvent(message: message, style: style)
         }
         toastTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 2_200_000_000)
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             guard !Task.isCancelled else { return }
             withAnimation(.easeIn(duration: 0.25)) { self?.toast = nil }
         }
@@ -526,7 +526,25 @@ final class GameSession: GameModel {
         self.phase = phase
         if phase == .ready, !wasReady {
             scheduleThumbnailCapture()
+            showFirstRunHintIfNeeded()
         }
+    }
+
+    // MARK: First-run hint
+
+    static let firstRunHintKey = "firstRunHintShown"
+
+    /// The gesture hint, shown once ever: on the first entry into the bay
+    /// after loading finishes. Same banner as the short toasts, held longer.
+    private func showFirstRunHintIfNeeded() {
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: Self.firstRunHintKey) else { return }
+        defaults.set(true, forKey: Self.firstRunHintKey)
+        showToast(Self.firstRunHint, style: .info, seconds: 6)
+    }
+
+    static var firstRunHint: String {
+        String(localized: "单指按住车身用工具 · 空白处拖动环视 · 双指拖动平移 · 捏合拉远拉近")
     }
 
     func engine(_ engine: any GameEngine, didEmit event: GameEvent) {
@@ -608,6 +626,8 @@ final class GameSession: GameModel {
             load = LoadState(progress: 0.4, status: String(localized: "加载失败：模型里没有找到可用的网格"), credit: AppInfo.builtInCredit, failure: String(localized: "模型里没有找到可用的网格"))
         case .about:
             isAboutPresented = true
+        case .firstrun:
+            toast = ToastEvent(message: Self.firstRunHint, style: .info)
         }
     }
     #endif

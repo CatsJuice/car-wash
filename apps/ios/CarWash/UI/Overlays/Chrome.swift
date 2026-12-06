@@ -222,7 +222,10 @@ struct ToastBanner: View {
         Text(toast.message)
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(Palette.text)
-            .lineLimit(1)
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: 640)
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
             .background {
