@@ -1,5 +1,7 @@
 node_modules
 dist
+# The product site's pages are hand-written source, not build output
+!apps/site/dist/
 .DS_Store
 
 # Local-only vehicle packs (third-party rights, never committed)
