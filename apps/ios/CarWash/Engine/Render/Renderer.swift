@@ -330,9 +330,27 @@ final class Renderer: NSObject, MTKViewDelegate {
             .textureUsage: MTLTextureUsage.shaderRead.rawValue,
             .textureStorageMode: MTLStorageMode.private.rawValue,
         ]
-        guard let t = try? textureLoader.newTexture(cgImage: asset.image, options: opts) else { return nil }
+        // MTKTextureLoader refuses indexed-colour (palette) and some grey/1-bit PNGs; the concept car's
+        // emissive mask is one. Redraw anything it cannot take into plain RGBA8 first.
+        let t = (try? textureLoader.newTexture(cgImage: asset.image, options: opts))
+            ?? Self.rgba8(asset.image).flatMap { try? textureLoader.newTexture(cgImage: $0, options: opts) }
+        guard let t else {
+            NSLog("CarWash renderer: texture \(asset.name) could not be uploaded")
+            return nil
+        }
         textureCache[key] = t
         return t
+    }
+
+    nonisolated private static func rgba8(_ image: CGImage) -> CGImage? {
+        let w = image.width, h = image.height
+        guard w > 0, h > 0,
+              let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        return ctx.makeImage()
     }
 
     func setCar(_ car: PreparedCar?) {
@@ -373,8 +391,10 @@ final class Renderer: NSObject, MTKViewDelegate {
                     if let t = gpuTexture(mat.metallicRoughnessTexture, srgb: false) { textures[1] = t; u.flags.y = 1 }
                     if let t = gpuTexture(mat.normalTexture, srgb: false) { textures[2] = t; u.flags.z = 1 }
                     if let t = gpuTexture(mat.emissiveTexture, srgb: true) { textures[3] = t; u.flags.w = 1 }
+                    let emissiveLost = mat.emissiveTexture != nil && textures[3] == nil
                     if let t = gpuTexture(mat.occlusionTexture, srgb: false) { textures[4] = t; u.flags2.x = 1; u.flags2.y = mat.occlusionStrength }
-                    u.emissive = Float4(mat.emissiveFactor * mat.emissiveStrength, mat.unlit ? 1 : 0)
+                    // a declared emissive map that failed to load must not turn into a full-strength glow
+                    u.emissive = Float4(emissiveLost ? .zero : mat.emissiveFactor * mat.emissiveStrength, mat.unlit ? 1 : 0)
                     u.misc.y = mat.normalScale
                     if mat.alphaMode == .mask { u.flags2.w = mat.alphaCutoff }
                     transparent = mat.alphaMode == .blend
