@@ -86,8 +86,7 @@ enum CarPreparation {
             let chain = chainName(node)
             if node.isHidden || options.hide.contains(where: { chain.contains($0) }) { continue }
             for p in mesh.primitives where !p.vertices.isEmpty && !p.indices.isEmpty {
-                var b = BoundingBox.empty
-                b.expand(p.localBounds, transform: node.worldTransform)
+                let b = exactBounds(p, node.worldTransform)
                 refs.append(MeshRef(node: node, primitive: p, world: node.worldTransform, bounds: b))
             }
         }
@@ -102,10 +101,14 @@ enum CarPreparation {
             }
         }
 
-        // place(): orientation, nose, flip, scale, ground and centre
+        // place(): orientation, nose, flip, scale, ground and centre.
+        // `r.bounds` are exact (every vertex, like three's `Box3.setFromObject(o, true)`), and `m` only
+        // turns about Y by quarter turns, scales uniformly and translates, so moving those boxes by their
+        // corners stays exact. Transforming the *local* box's corners through a node's own rotation would
+        // not: a wheel spun 45° about its axle grows a box ~40 % taller than the tyre and the car floats.
         func box(_ m: Float4x4) -> BoundingBox {
             var b = BoundingBox.empty
-            for r in refs { b.expand(r.primitive.localBounds, transform: m * r.world) }
+            for r in refs { b.expand(r.bounds, transform: m) }
             return b
         }
         var root = Float4x4.identity
@@ -116,7 +119,7 @@ enum CarPreparation {
             var s: Float = 0, n = 0
             for r in refs where test(rxNose, chainName(r.node)) {
                 var rb = BoundingBox.empty
-                rb.expand(r.primitive.localBounds, transform: root * r.world)
+                rb.expand(r.bounds, transform: root)
                 if rb.isEmpty { continue }
                 s += rb.center.z - c.z; n += 1
             }
@@ -133,9 +136,7 @@ enum CarPreparation {
         root = Float4x4.translation(Float3(-c.x, -b.min.y, -c.z)) * root
         for i in refs.indices {
             refs[i].world = root * refs[i].world
-            var nb = BoundingBox.empty
-            nb.expand(refs[i].primitive.localBounds, transform: refs[i].world)
-            refs[i].bounds = nb
+            refs[i].bounds = exactBounds(refs[i].primitive, refs[i].world)
         }
         all = BoundingBox.empty
         for r in refs { all.expand(r.bounds) }
@@ -200,6 +201,13 @@ enum CarPreparation {
         }
         let bvh = TriangleBVH(positions: pos, indices: idx, kinds: kinds, wheels: wheels)
         return PreparedCar(name: name, items: items, bounds: bounds, wheels: wheels, collider: bvh)
+    }
+
+    /// World-space box of a primitive's actual vertices (not of its transformed local box).
+    static func exactBounds(_ p: PrimitiveAsset, _ m: Float4x4) -> BoundingBox {
+        var b = BoundingBox.empty
+        for v in p.vertices { b.expand(m.transformPoint(Float3(v.px, v.py, v.pz))) }
+        return b
     }
 
     private static func plausibleWheel(_ b: BoundingBox, all: BoundingBox) -> Bool {
