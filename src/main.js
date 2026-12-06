@@ -17,6 +17,7 @@ import { Beads } from './beads.js';
 import { FoamDrips } from './drips.js';
 import { Sound } from './audio.js';
 import * as P from './models.js';
+import { AutoWash, AUTO_SECONDS } from './autowash.js';
 
 const $ = (s) => document.querySelector(s);
 const canvas = $('#view');
@@ -75,7 +76,7 @@ const itemEls = {};
 for (const it of ITEMS) {
   const b = document.createElement('button'); b.className = 'item';
   b.innerHTML = `<kbd>${it.key}</kbd><span class="ico">${it.ico}</span><span class="lbl">${it.label}</span>`;
-  b.onclick = () => select(it.id);
+  b.onclick = () => { if (!auto?.active) select(it.id); };
   $(it.kind === 'chem' ? '#chem-row' : '#tool-row').appendChild(b); itemEls[it.id] = b;
 }
 const stepEls = STEPS.map((s) => {
@@ -133,6 +134,8 @@ for (const v of VIEWS) {
   $('#views').appendChild(Object.assign(document.createElement('i'), { className: 'sep' }));
   const b = document.createElement('button'); b.className = 'cine-btn'; b.innerHTML = '<kbd>P</kbd>欣赏模式'; b.title = '欣赏模式（P）：自动运镜，Esc 退出';
   b.onclick = () => { enterShowcase(); b.blur(); }; $('#views').appendChild(b);
+  const a = document.createElement('button'); a.className = 'cine-btn'; a.innerHTML = '<kbd>O</kbd>自动洗车'; a.title = `自动洗车（O）：约 ${Math.round(AUTO_SECONDS)} 秒走完全部流程，Esc 停止`;
+  a.onclick = () => { startAuto(); a.blur(); }; $('#views').appendChild(a);
 }
 const fly = { t: 1, dur: 0.85, fromT: new THREE.Vector3(), toT: new THREE.Vector3(), fromS: new THREE.Spherical(), toS: new THREE.Spherical(), id: null };
 function flyTo(v) {
@@ -190,6 +193,7 @@ for (const [k, m] of Object.entries(models)) { m.visible = false; (['gun', 'bIro
 
 function select(id) {
   if (!LOADOUTS[id]) return;
+  if (auto?.active && id !== auto.phase?.tool) return;
   current = LOADOUTS[id];
   for (const [k, m] of Object.entries(models)) m.visible = k === current.model;
   if (current.model === 'gun') models.gun.userData.setFoam(current.foam || null);
@@ -205,7 +209,7 @@ function castPick() { raycaster.far = Infinity; raycaster.setFromCamera(ndc, cam
 
 canvas.addEventListener('pointerdown', (e) => {
   modTap = null;
-  if (showcase.active) return;
+  if (showcase.active || auto?.active) return;
   setNdc(e); sound.ensure();
   if (e.button !== 0 || !castCar()) stopFly();
   if (e.button !== 0 || !car) return;
@@ -223,13 +227,15 @@ window.addEventListener('pointerup', (e) => {
   state.down = null;
 });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-canvas.addEventListener('wheel', () => { if (!showcase.active) stopFly(); }, { passive: true });
+canvas.addEventListener('wheel', () => { if (!showcase.active && !auto?.active) stopFly(); }, { passive: true });
 window.addEventListener('keydown', (e) => {
   // a lone Ctrl or Alt tap toggles the HUD; any other key in between makes it a shortcut instead
   if (e.key === 'Control' || e.key === 'Alt') { if (!e.repeat) modTap = e.key; if (e.key === 'Alt') e.preventDefault(); return; }
   modTap = null;
   if (!$('#garage')?.classList.contains('hidden') || e.target.closest?.('input, textarea')) return;
   if (showcase.active) { if (e.key === 'Escape' || e.key.toLowerCase() === 'p') exitShowcase(); return; }
+  if (auto?.active) { if (e.key === 'Escape' || e.key.toLowerCase() === 'o') stopAuto(true); return; }
+  if (e.key.toLowerCase() === 'o' && !e.ctrlKey && !e.metaKey && !e.altKey) { startAuto(); return; }
   if (e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey && !e.altKey) { enterShowcase(); return; }
   const it = ITEMS.find((i) => i.key === e.key); if (it) select(it.id);
   const v = VIEWS.find((x) => x && x.key.toLowerCase() === e.key.toLowerCase()); if (v) flyTo(v);
@@ -247,10 +253,40 @@ function toggleHud() {
   toast(off ? '界面已隐藏 · 再按 Ctrl / Alt 显示' : '界面已显示');
 }
 
+// ---------- auto wash ----------
+let auto = null;
+function startAuto() {
+  if (!auto || auto.active || showcase.active || !$('#loading').classList.contains('gone')) return;
+  if (state.finished) restart();
+  stopFly(); keys.clear();
+  state.using = false; controls.enabled = false; state.auto = true;
+  if (!state.startTime) state.startTime = performance.now();
+  sound.ensure();
+  auto.start(camera);
+  document.body.classList.add('auto');
+  updateAutoBar();
+}
+function stopAuto(byUser) {
+  if (!auto?.active) { document.body.classList.remove('auto'); return; }
+  auto.stop(); sound.set(null);
+  document.body.classList.remove('auto');
+  controls.enabled = true; controls.update();
+  if (!byUser) flyTo(VIEWS[0]);   // finished: step back to see the whole car
+  if (byUser) { toast('已停止自动洗车，可以接着手动洗'); select(current ? Object.keys(LOADOUTS).find((k) => LOADOUTS[k] === current) : 'iron'); }
+}
+function updateAutoBar() {
+  if (!auto?.active) return;
+  $('#auto-label').textContent = auto.label;
+  $('#auto-bar i').style.width = Math.min(100, auto.elapsed / AUTO_SECONDS * 100) + '%';
+  $('#auto-time').textContent = Math.max(0, Math.ceil(AUTO_SECONDS - auto.elapsed)) + 's';
+}
+$('#auto-stop').onclick = (e) => { stopAuto(true); e.currentTarget.blur(); };
+
 // ---------- showcase mode ----------
 const showcase = new Showcase({ camera, room: ROOM, getCar: () => car });
 const cine = { saved: null, idle: 0 };
 function enterShowcase() {
+  if (auto?.active) stopAuto(true);
   if (showcase.active || !car || !$('#loading').classList.contains('gone')) return;
   stopFly(); keys.clear();
   cine.saved = { pos: camera.position.toArray(), target: controls.target.toArray() };
@@ -280,7 +316,7 @@ $('#btn-admire').onclick = () => { $('#result').classList.add('hidden'); state.a
 const garage = mountGarage({ toast });
 $('#btn-garage').onclick = (e) => { garage.open(); e.currentTarget.blur(); };
 $('#btn-sound').onclick = (e) => { sound.muted = !sound.muted; e.target.textContent = '声音：' + (sound.muted ? '关' : '开'); };
-function restart() { wash.reset(); floor.reset(); beads.clear(); landing.length = 0; drips.clear(); Object.assign(state, { startTime: 0, elapsed: 0, finished: false, admire: false }); $('#result').classList.add('hidden'); select('iron'); }
+function restart() { stopAuto(); wash.reset(); floor.reset(); beads.clear(); landing.length = 0; drips.clear(); Object.assign(state, { startTime: 0, elapsed: 0, finished: false, admire: false, auto: false }); $('#result').classList.add('hidden'); select('iron'); }
 
 controls.target.set(0, 0.75, 0); controls.enableDamping = true; controls.dampingFactor = 0.08;
 controls.minDistance = 0.8; controls.maxDistance = 7.5; controls.maxPolarAngle = 1.53; controls.zoomSpeed = 0.8; controls.rotateSpeed = 0.6;
@@ -587,17 +623,18 @@ function fireAir(L, dt, dist, hit) {
 function updateTool(dt, t) {
   if (!current || !car) return;
   const L = current;
-  const hit = castCar();
+  const driven = auto?.active;
+  const hit = driven ? auto.hit : castCar();
   const ray = raycaster.ray;
   let hasSurface = !!hit;
-  if (hit) { aim.copy(hit.point); aimN.copy(hit.face.normal); if (aimN.dot(ray.direction) > 0) aimN.negate(); }
+  if (hit) { aim.copy(hit.point); aimN.copy(hit.face.normal); if (!driven && aimN.dot(ray.direction) > 0) aimN.negate(); }
   else {
     let d = 2.2; aimN.set(0, 1, 0);
     if (ray.direction.y < -0.02) { const fd = -ray.origin.y / ray.direction.y; if (fd < 9) { d = fd; hasSurface = true; } }
     aim.copy(ray.origin).addScaledVector(ray.direction, d);
   }
   const canUse = !state.finished || state.admire;
-  const using = state.using && canUse;
+  const using = driven ? auto.using : state.using && canUse;
   camRight.set(1, 0, 0).applyQuaternion(camera.quaternion); camUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
   state.pumpCool -= dt;
 
@@ -667,6 +704,7 @@ function updateTool(dt, t) {
 let uiClock = 0;
 function updateUI(dt) {
   uiClock += dt; if (uiClock < 0.25) return; uiClock = 0;
+  updateAutoBar();
   const p = wash.progress();
   let cur = -1;
   STEPS.forEach((s, i) => {
@@ -685,7 +723,7 @@ function updateUI(dt) {
     state.finished = true; state.using = false; controls.enabled = true;
     const scratch = Math.min(99, Math.round(wash.scratch * 0.05));
     const score = Math.max(60, Math.round(100 - scratch * 0.5 - Math.max(0, state.elapsed - 300) / 12));
-    $('#result-text').textContent = scratch > 12 ? '洗干净了，不过带着泥沙擦车留下了一些太阳纹。' : '漆面通透，胎壁黑亮，可以交车了。';
+    $('#result-text').textContent = state.auto ? '自动洗车完成：从除锈到轮胎上光，一分钟交车。' : scratch > 12 ? '洗干净了，不过带着泥沙擦车留下了一些太阳纹。' : '漆面通透，胎壁黑亮，可以交车了。';
     $('#result-grid').innerHTML = `<div><b>${score}</b><span>评分</span></div><div><b>${$('#timer').textContent}</b><span>用时</span></div><div><b>${scratch}%</b><span>划痕风险</span></div>`;
     setTimeout(() => $('#result').classList.remove('hidden'), 900);
   }
@@ -700,6 +738,7 @@ function moveCamera(dt) {
     if ((cine.idle += dt) > 2.5) document.body.classList.add('cine-idle');
     return;
   }
+  if (auto?.active) { auto.driveCamera(dt, camera, controls); camera.updateMatrixWorld(); return; }
   stepFly(dt);
   const f = (keys.has('w') ? 1 : 0) - (keys.has('s') ? 1 : 0), r = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0);
   if (f || r) {
@@ -721,6 +760,7 @@ function frame() {
   if (wash) {
     state.dripBudget = 14;
     air.on = false; jetOn = 0; jetSheetOn = 0;
+    if (auto?.active) { auto.update(dt); if (state.finished || !auto.active) stopAuto(); }
     if (!showcase.active) updateTool(dt, t);
     { const U = jetSheet.material.uniforms; U.uTime.value = t; U.uOn.value += (jetSheetOn - U.uOn.value) * (1 - Math.exp(-dt * 25)); jetSheet.visible = U.uOn.value > 0.01; }
     washUniforms.uJet.value += (jetOn - washUniforms.uJet.value) * (1 - Math.exp(-dt * (jetOn ? 30 : 9)));
@@ -767,11 +807,15 @@ async function boot() {
     onSettle(p, size) { wash.wet(p, 40 + size * 9000); },
   });
   select('iron');
+  auto = new AutoWash({
+    wash, car, select,
+    pump: () => { state.pump = 0.13; state.pumpFresh = true; sound.pulse('mist', 0.2); },
+  });
   bar.style.width = '100%';
   $('#loading').classList.add('gone');
   // a small snapshot for the garage card, taken right after a real frame has been drawn
   if (!entry.meta.thumb) setTimeout(() => { snapThumb = (url) => setMeta(entry.id, { thumb: url }).catch(() => {}); }, 1200);
-  window.__game = { showcase, THREE, drips, car,wash, floor, beads, particles, select, state, camera, controls, scene, renderer, LOADOUTS, MODE };
+  window.__game = { auto, showcase, THREE, drips, car,wash, floor, beads, particles, select, state, camera, controls, scene, renderer, LOADOUTS, MODE };
 }
 boot().catch((e) => {
   console.error(e);

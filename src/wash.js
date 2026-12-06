@@ -50,7 +50,7 @@ export class WashState {
     this.wheels = carInfo.wheels;
     this.onDrip = onDrip || (() => {});
     this.dirty = true; this.acc = 0; this.stepN = 0; this.seed = 12345;
-    this.scratch = 0;
+    this.scratch = 0; this.react = 1;
     this.flags = { mittNoFoam: 0, dressBlocked: 0 };
     this.scan(carInfo);
     this.reset();
@@ -369,7 +369,7 @@ export class WashState {
       // iron remover: reacts with brake dust on the rim, turns deep red and runs
       const L = E[j];
       if (L > 0) {
-        if (K[i] === KIND.RIM && L > 25 && D[j] > 28) { if (rnd < 0.34) E[j + 1] += 1; if (rnd > 0.72) D[j] -= 1; }
+        if (K[i] === KIND.RIM && L > 25 && D[j] > 28) { if (rnd < 0.34) E[j + 1] += this.react; if (rnd > 0.72) D[j] -= this.react; }
         if (L > 55 && t !== STAY) {
           const m = ((L - 55) * 0.07 * r + rnd) | 0;
           if (m > 0) {

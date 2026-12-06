@@ -132,3 +132,16 @@ body.cinema #cine-exit { display: flex; }
 body.cine-idle #cine-exit { opacity: 0.18; }
 body.cine-idle #cine-exit:hover { opacity: 1; }
 body.cine-idle, body.cine-idle #view { cursor: none; }
+
+/* auto wash */
+#auto { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); display: none; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 4px 10px; padding: 7px 8px 7px 14px; min-width: 320px; font-size: 12px; }
+#auto b { color: var(--accent); }
+#auto-time { color: var(--dim); font-variant-numeric: tabular-nums; }
+#auto button { font-size: 11px; padding: 3px 8px; border-radius: 7px; }
+#auto kbd { font: 9.5px ui-monospace, monospace; color: rgba(255, 255, 255, 0.45); }
+#auto .bar { grid-column: 1 / -1; height: 3px; }
+#auto .bar i { transition: width 0.25s linear; }
+body.auto #auto { display: grid; }
+body.auto #hint { display: none; }
+body.auto #toolbar { pointer-events: none; }
+body.hud-off #auto, body.cinema #auto { opacity: 0; pointer-events: none; }
