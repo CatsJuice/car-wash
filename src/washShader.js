@@ -323,6 +323,10 @@ const NORMAL = /* glsl */ `
   normal = wSafeN(normal + wbv - dot(wbv,normal)*normal, normal);
   float wh = wFoamH*0.02 + uJet*wJetH*0.004 + (wDust*wN2*0.0006 + wMudH*0.0035 + wPoo*(0.5+wPooCore)*0.0016)*(1.-wFoam) + wIron*wRun*0.0025;
   if(wh>0.00001) normal = wPerturb(-vViewPosition, normal, wh);
+  #ifdef USE_CLEARCOAT
+    wCoatN = wSafeN(wCoatN + wbv - dot(wbv,wCoatN)*wCoatN, wCoatN);
+    if(wh>0.00001) wCoatN = wPerturb(-vViewPosition, wCoatN, wh);
+  #endif
 }
 `;
 
@@ -356,8 +360,10 @@ export function patchWash(material, kind) {
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + COLOR)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + ROUGH)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + METAL)
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + NORMAL)
-      .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\n#ifdef USE_CLEARCOAT\nclearcoatNormal = normal;\n#endif')
+      .replace('#include <normal_fragment_maps>', 'vec3 wCoatN = normal;\n#include <normal_fragment_maps>\n' + NORMAL)
+      // the clearcoat lies smooth over the paint: it takes the wash relief (foam, mud, drops) but not the
+      // flake normal map underneath, or the whole car glitters instead of mirroring the room
+      .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\n#ifdef USE_CLEARCOAT\nclearcoatNormal = wCoatN;\n#endif')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n' + CLEARCOAT)
       .replace('#include <opaque_fragment>', FOAM_LIGHT + '\n#include <opaque_fragment>');
   };

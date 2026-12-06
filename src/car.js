@@ -139,7 +139,11 @@ function dressGeneric(root, { hide = [] } = {}) {
         else {
           m = toPBR(mat);
           if (kind === KIND.TIRE) { m.metalness = 0; m.roughness = Math.max(m.roughness, 0.75); }
-          if (kind === KIND.BODY && m.isMeshPhysicalMaterial && m.clearcoat > 0) m.clearcoatRoughness = Math.min(m.clearcoatRoughness, 0.05);
+          if (kind === KIND.BODY && m.isMeshPhysicalMaterial && m.clearcoat > 0) {
+            m.clearcoatRoughness = Math.min(m.clearcoatRoughness, 0.05);
+            // metal flake under a clearcoat should only shimmer; at full strength it reads as glitter
+            if (m.normalMap) m.normalScale.multiplyScalar(0.4);
+          }
           patchWash(m, kind);
         }
         m.userData.kind = kind;
