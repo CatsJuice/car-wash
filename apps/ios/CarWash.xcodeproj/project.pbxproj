@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		F00D000000000000000000A3 /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = F00D000000000000000000A2 /* PostHog */; };
+		A1B2C3D40000000000000010 /* carconcept.glb in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000011 /* carconcept.glb */; };
+		A1B2C3D40000000000000012 /* NOTICE.md in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000013 /* NOTICE.md */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -23,12 +25,23 @@
 /* Begin PBXFileReference section */
 		A1B2C3D40000000000000002 /* CarWashTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CarWashTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		E1D1C645818EB0816572F68E /* CarWash.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = CarWash.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1B2C3D40000000000000011 /* carconcept.glb */ = {isa = PBXFileReference; lastKnownFileType = file; name = carconcept.glb; path = "../web/public/cars/carconcept.glb"; sourceTree = SOURCE_ROOT; };
+		A1B2C3D40000000000000013 /* NOTICE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = NOTICE.md; path = "../web/public/cars/NOTICE.md"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		A1B2C3D40000000000000003 /* CarWashTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = CarWashTests;
+			sourceTree = "<group>";
+		};
+		32FA6C0B59B4A7B42DDCEA34 /* Vendor */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = Vendor;
 			sourceTree = "<group>";
 		};
 		32FA6C0B59B4A7B42DDCEA33 /* CarWash */ = {
@@ -58,6 +71,7 @@
 			isa = PBXGroup;
 			children = (
 				32FA6C0B59B4A7B42DDCEA33 /* CarWash */,
+				32FA6C0B59B4A7B42DDCEA34 /* Vendor */,
 				A1B2C3D40000000000000003 /* CarWashTests */,
 				A0906AD77C76E090572F0E63 /* Products */,
 			);
@@ -101,6 +115,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				32FA6C0B59B4A7B42DDCEA33 /* CarWash */,
+				32FA6C0B59B4A7B42DDCEA34 /* Vendor */,
 			);
 			name = CarWash;
 			packageProductDependencies = (
@@ -156,6 +171,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1B2C3D40000000000000010 /* carconcept.glb in Resources */,
+				A1B2C3D40000000000000012 /* NOTICE.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -212,7 +229,7 @@
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++17";
 				CLANG_CXX_LIBRARY = "libc++";
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
@@ -273,6 +290,13 @@
 		2E90AD925E4ACFB91CB0744B /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CLANG_WARN_DOCUMENTATION_COMMENTS = NO;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = NO;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/Vendor/draco/src",
+					"$(SRCROOT)/Vendor/meshoptimizer/src",
+				);
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
@@ -291,6 +315,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = so.oooo.carwash;
 				PRODUCT_NAME = CarWash;
+				SWIFT_OBJC_BRIDGING_HEADER = "$(SRCROOT)/CarWash/CarWash-Bridging-Header.h";
 				SDKROOT = iphoneos;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -303,7 +328,7 @@
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++17";
 				CLANG_CXX_LIBRARY = "libc++";
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
@@ -357,6 +382,13 @@
 		E4D305C9168016FE6F18420B /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CLANG_WARN_DOCUMENTATION_COMMENTS = NO;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = NO;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/Vendor/draco/src",
+					"$(SRCROOT)/Vendor/meshoptimizer/src",
+				);
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
@@ -376,6 +408,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = so.oooo.carwash;
 				PRODUCT_NAME = CarWash;
 				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = "$(SRCROOT)/CarWash/CarWash-Bridging-Header.h";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};

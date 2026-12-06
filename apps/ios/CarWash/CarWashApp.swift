@@ -18,8 +18,11 @@ struct CarWash: App {
     var body: some Scene {
         WindowGroup {
             GameScreen(model: session) {
-                // The integrator replaces this with the MTKView wrapper.
-                PlaceholderScene()
+                if let metal = session.engine as? MetalGameEngine {
+                    MetalSceneView(engine: metal)
+                } else {
+                    PlaceholderScene()
+                }
             }
         }
     }
