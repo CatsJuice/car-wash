@@ -570,7 +570,7 @@ final class GameSession: GameModel {
         case .garage:
             garage.debugInsertSample()
             isGaragePresented = true
-        case .import:
+        case .`import`:
             garage.debugInsertSample()
             isGaragePresented = true
             importAlertRequested = true

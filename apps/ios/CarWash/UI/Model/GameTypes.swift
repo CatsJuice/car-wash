@@ -271,7 +271,7 @@ struct HintContent: Equatable {
         case .towel:
             title = String(localized: "大毛巾")
             body = String(localized: "平铺拖动收水，一遍带走残留水珠。")
-        case .wax:
+        case .wax, .shine:
             title = String(localized: "上蜡刷 · 轮胎上光剂")
             body = String(localized: "在<b>洗净吹干</b>的轮胎胎壁上均匀涂抹，黑亮如新。")
         }
